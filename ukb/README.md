@@ -1,4 +1,4 @@
-# ukb — UK Biobank analyses
+# UK Biobank analyses
 
 Code for the UK Biobank (UKB) part of the project: stone episodes and recurrence, EAU high-risk
 ascertainment, the recurrent-event (PWP, frailty, Andersen–Gill) and prognostic-accuracy models,

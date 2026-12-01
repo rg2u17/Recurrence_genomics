@@ -1,0 +1,89 @@
+# Reporting: figure and table scripts
+
+Standalone scripts that draw the reported PRS and GWAS figures and write the comparison tables. They read aggregate
+results only (All of Us exports, UK Biobank and meta-analysis summary statistics); nothing is fitted here except the
+summary-statistic look-up of occurrence loci in the recurrence scan.
+
+Run every script from this folder, e.g. `Rscript fig06_prs_forest.R`. Paths come from `../config.R`
+(set `KSD_WORK`, `KSD_AOU_RESULTS`, `KSD_AOU_GWAS`, `KSD_UKB_GWAS` as needed). Outputs go to
+`DIR_FIGURES/prs/` and `DIR_FIGURES/gwas/`.
+
+## Synthetic data (no All of Us access)
+
+If the core All of Us files (`four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence,recurrence_mcf}_aou.csv`) are
+not found in `DIR_AOU_RES`, the PRS scripts read the synthetic copies in `../../dummy_data/nb13_sections9_10` instead and
+print a warning. Figures 6, 9, 10 and 11 and most PRS tables are then drawn from synthetic numbers; outputs that need
+other All of Us files (figures 7A, 7B, 8, the paired comparison and per-event tables) are skipped. Synthetic outputs
+must not be reported.
+
+## Run order
+
+1. PRS (any order): `fig06_prs_forest.R`, `fig07a_risk_groups_5y.R`, `fig07b_riskgroup_curves.R`, `fig08_dca_rules.R`,
+   `fig09_na_prs_eau.R`, `fig10_auc_all_models.R`, `fig11_recurrence_c_index.R`, `tables_prs.R`.
+2. GWAS: `fig02_recurrence_manhattan.R`; `table_occurrence_loci_in_recurrence.R`; `fig03_locus_miami.R` (needs the
+   occurrence Manhattan's label table from `summary_stats/occurrence_meta/`); `table_spare_suggestive_loci.R`.
+
+Scan readers cache parsed scans as `collated_*.rds` (in `DIR_AOU_GWAS/mirror_manhattan/`, or beside a meta file) and
+figures carry a `.key` file, so a re-run redraws only what changed. A first run on the full scans reads several GB.
+
+## Outputs
+
+| Output | Script | Inputs (upstream step) |
+|---|---|---|
+| Fig 1 occurrence Manhattan | `summary_stats/occurrence_meta/` (not here) | 13-cohort IVW + LDSC meta, FUMA job; uses `R/gwas_helpers.R`, `R/gwas_manhattan.R`, `R/gwas_occurrence_labels.R` |
+| Fig 2 `aou_recurrence_meta_dudbridge_manhattan.png` (Dudbridge-corrected); supplementary `aou_recurrence_meta_manhattan.png` (uncorrected); `spare_scan_comparison_insets.csv` | `fig02_recurrence_manhattan.R` | `DIR_AOU_GWAS/spare_method_compare/spare_pooled_sumstats.txt.gz`, `spare_mrmega_sumstats.txt.gz` (aou `03_spare_gwas` + recurrence_gwas AoU meta build); `DIR_RECUR/spare_pooled_ieb_dudbridge.txt.gz`, `DIR_RECUR/by_ancestry/spare_mrmega_ieb_dudbridge.txt.gz` (recurrence_gwas, index event bias) |
+| Fig 3 `locus_miami_xaou_ldsc_primary_genes.png/.pdf/.csv` | `fig03_locus_miami.R` | as the look-up below, plus `DIR_META/leaveout/aou/all_ivw.txt.gz` (genome axis) and `DIR_META/plots/primary_ivw_ldsc_12cohort_fuma_manhattan.csv` (occurrence_meta, figure 1 labels); `DIR_RESOURCES/cao2025_supplementary/41467_2025_58782_MOESM4_ESM.xls`, `reference/` |
+| Look-up of occurrence loci in recurrence: `newma_occ_loci_in_recurrence.csv`, `_tests.csv`, `_tests_noUMOD.csv`, `loci_meta_xaou_ivw_ldsc.csv`, `loci_meta_12cohort_ivw_ldsc_fuma.csv` | `table_occurrence_loci_in_recurrence.R` (`R/gwas_lookup.R`) | `DIR_META/leaveout_ldsc/aou/all_ivw.txt.gz`, `primary/new_meta_ivw_ldsc.txt.gz`, `harmonised/rsid_map.txt.gz` (occurrence_meta / prs_weights leave-out metas); `DIR_FUMA/FUMA_job790327`; `DIR_AOU_GWAS/{AFR,AMR,EAS,EUR}_SPARE/spare_chr*.txt.gz` (aou `03_spare_gwas`), pooled SPARE meta |
+| Recurrence look-up table `spare_suggestive_loci.csv` | `table_spare_suggestive_loci.R` | pooled and per-ancestry SPARE scans, `DIR_AOU_GWAS/ksd_mrmega_sumstats.txt.gz` (aou `04_ksd_gwas` + AoU meta build), `DIR_UKB_GWAS/plink_wgs_ksd_no_ksd_gwas.txt` (UK Biobank WGS GWAS, ~8 GB), `reference/stone_genes_monogenic.csv` |
+| Tables 19, 20 | `summary_stats/occurrence_meta/` (not here) | |
+| Fig 6 `fig_summary_cao_layout.*`, `supp_summary_cao_layout_{all_scores,by_ancestry,all_scores_by_ancestry}*` | `fig06_prs_forest.R` | `four_model_{occurrence,recurrence}_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv` (aou `09_prs_case_control` 9b, 10b); `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (aou `13_spare_split_prs`) |
+| Fig 7A `fig_recurrence_riskgroups_5y.*`, `recurrence_riskgroups_5y_values.csv`, `supp_recurrence_riskgroups_5y_by_ancestry*`, `recurrence_lowrisk_5y.csv` | `fig07a_risk_groups_5y.R` | `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
+| Fig 7B `fig_recurrence_riskgroup_curves.*`, `supp_recurrence_riskgroup_curves_by_ancestry*` | `fig07b_riskgroup_curves.R` | `prs_splits_riskgroup_curves_aou.csv` (10f) |
+| Fig 8 `fig_recurrence_dca_rules.*`, `supp_recurrence_dca_rules_by_ancestry*`, `recurrence_dca_deescalation_gain_by_panel.csv` | `fig08_dca_rules.R` | `prs_splits_dca_recurrence_aou.csv` (10c) |
+| Fig 9 `fig_recurrence_na_prs_eau.*`, `recurrence_na_prs_eau_values.csv`, `supp_recurrence_na_prs_eau_by_ancestry*` | `fig09_na_prs_eau.R` | `prs_splits_recurrence_mcf_aou.csv` (10b), `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g) |
+| Fig 10 `fig_auc_all_models.*`, `auc_all_models_values.csv`, `supp_auc_*` | `fig10_auc_all_models.R` (`R/prs_auc_figure.R`) | `four_model_*_aou.csv` (9b), `spare_split_four_model_eur.csv` |
+| Fig 11 `fig_recurrence_c_index_all_models.*`, `recurrence_c_index_all_models_values.csv`, `supp_recurrence_c_index_*` | `fig11_recurrence_c_index.R` (`R/prs_auc_figure.R`) | as figure 10 |
+| Four-model tables: `occurrence_auc.csv`, `recurrence_c_index.csv`, `prs_vs_null_per_sd.csv`, `supp_recurrence_5y_reclassification.csv` | `tables_prs.R` | `four_model_*_aou.csv` (9b) |
+| PRS splits tables: `occurrence_odds_ratios.csv`, `recurrence_hazard_ratios.csv`, `*_vs_null.csv`, `occurrence_sens_spec.csv`, `recurrence_sens_spec.csv`, `recurrence_sens_spec_per_event.csv`, `supp_*_sens_spec_top10_cutpoints.csv`, `supp_top25_top5_top10.csv` | `tables_prs.R` | `prs_splits_*_aou.csv` (10a, 10b) |
+| Paired comparison `updated_ma_pair_comparison.csv` | `tables_prs.R` | `four_model_pair_compare_aou.csv` (9c) |
+| Updated MA against published scores: `updated_ma_vs_published_cao.csv`, `updated_ma_ratio_comparison.csv` | `tables_prs.R` | `prs_splits_occurrence_aou.csv`, `prs_splits_recurrence_aou.csv`; `prs_splits_ratio_compare_aou.csv` (10e) if present, else an unpaired (conservative) test |
+
+The PRS scripts also source `../../aou/lib/prs_splits.R` (split definitions).
+
+## Shared code (`R/`)
+
+- `prs_helpers.R`: inputs, score grid, labels, reference estimates (Cao et al. 2025 published ORs; EAU high risk), `.save_by_anc`.
+- `prs_auc_figure.R`: the discrimination figure behind figures 10 and 11.
+- `gwas_helpers.R`: paths, thresholds, cached scan readers, clumping, Ensembl v86 gene annotation, label layout.
+- `gwas_manhattan.R`: `fuma_manhattan()` (labelled or plain Manhattan with inset QQ and further insets), FUMA locus placement, known / novel rule.
+- `gwas_occurrence_labels.R`: the occurrence Manhattan's labels and known / novel lists.
+- `gwas_lookup.R`: the look-up of occurrence loci in the recurrence scan.
+
+## Prepared inputs
+
+- All of Us aggregate result CSVs in `DIR_AOU_RES` (exported from the workbench).
+- FUMA SNP2GENE job for the 13-cohort IVW + LDSC meta, downloaded to `DIR_FUMA/FUMA_job790327/` (`GenomicRiskLoci.txt`,
+  `snps.txt`, `genes.txt`, `gwascatalog.txt`).
+- Cao et al. 2025 (Nat Commun) Supplementary Data 2, `41467_2025_58782_MOESM4_ESM.xls`, in `DIR_CAO/Cao2025_supplementary/`.
+- UK Biobank WGS occurrence GWAS `plink_wgs_ksd_no_ksd_gwas.txt` in `DIR_UKB_GWAS`.
+
+## Reference files (`reference/`)
+
+| File | Content | Source |
+|---|---|---|
+| `published_ksd_signals_s4.tsv` | 79 independent kidney-stone signals (rsID, GRCh37 position, gene) | Lovegrove et al. 2025, J Clin Invest 135:e186915, Supplementary Table S4 |
+| `stone_genes_monogenic.csv` | monogenic stone-disease genes: disorder, inheritance, OMIM, Genomics England PanelApp rating | curated panel (manual); OMIM phenotype numbers and Genomics England PanelApp ratings |
+| `locus_label_overrides.csv` | manual gene labels by GRCh38 lead position for the gene-labelled plots | manual labels |
+
+## Requirements
+
+R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggnewscale, ggrepel, gtable, scales, hexbin,
+readxl, ragg (optional). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the
+suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install or alias it elsewhere).
+
+## External resources
+
+- FUMA v1.8.2: https://fuma.ctglab.nl/
+- Ensembl v86 annotation: https://bioconductor.org/packages/EnsDb.Hsapiens.v86/
+- Cao et al. 2025, Nat Commun, Supplementary Data 2 (`41467_2025_58782_MOESM4_ESM.xls`, from the article's supplementary information)
+- Genomics England PanelApp: https://panelapp.genomicsengland.co.uk/ ; OMIM: https://www.omim.org/

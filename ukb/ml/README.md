@@ -1,0 +1,275 @@
+# UK Biobank recurrence ML models
+
+Develops and internally validates the kidney stone recurrence prediction models in UK Biobank, and
+exports the models that are externally validated in All of Us
+(`aou/notebooks/07_ml_external_validation.ipynb`). The pipeline is run once per recurrence definition:
+
+| Definition | Config (`ML_SIDE_CONFIG`) | Hand-offs read from | Folders written |
+|---|---|---|---|
+| Original | `config_original.R` | `original/` | `inputs_original/`, `cache_original/`, `ml_cache_original/`, `outputs_original/` |
+| ICD-pair | `config_icd_pair.R` | `icd_pair/` | `inputs_icd_pair/`, `cache_icd_pair/`, `ml_cache_icd_pair/`, `outputs_icd_pair/` |
+
+The two runs differ only in the recurrence definition. Both fix the PRS threshold at p < 0.001 and run
+prediction instability outside the knit.
+
+## Layout
+
+```
+ml/
+├── recurrence_ml_pipeline.Rmd   the pipeline (one knit per definition)
+├── config.R                     settings shared by both definitions
+├── config_original.R            original definition
+├── config_icd_pair.R            ICD-pair definition
+├── R/ml_00 … ml_27, ml_dr.R     pipeline stages and analysis/figure functions
+├── R/run_*.R                    post-knit runners
+├── R/slim_model_bundles.R, make_prs_cutpoints.R, export_pwp_baseline.R
+│                                model export for All of Us
+├── R/ss_validation_tte.R        external-validation sample size (time-to-event)
+├── python/dl_weights.py         DeepHit/DeepSurv weight extraction and numpy scoring
+└── reporting/                   figure and table scripts for the reported results
+```
+
+## Requirements
+
+- R with: tidyverse, data.table, survival, randomForestSRC, randomForest, ranger,
+  xgboost, caret, mice, recipes, pROC, timeROC, cutpointr, coxme, glmnet, Boruta, uwot, fastshap, iml,
+  gt, kableExtra, knitr, rmarkdown, cli, reticulate, survivalmodels, dcurves, pmsampsize, pmvalsampsize,
+  ggrepel, patchwork, scales. `load_ml_packages()` installs missing CRAN packages from the pipeline's
+  list when it can.
+- DeepHit/DeepSurv: a conda environment named `r-pycox` (used through reticulate) with `pycox`, `torch`,
+  `torchtuples` and `numpy<2`. If it cannot be set up, `cfg$RUN_DL` is set to `FALSE` and those cells are
+  skipped.
+- `python/dl_weights.py` is run as a subprocess by the scorer and the export. It needs `numpy`, plus
+  `torch` to extract weights. The Python used is `RETICULATE_PYTHON`, else
+  `~/.virtualenvs/r-reticulate/bin/python`, else `python3`.
+
+## Working directory
+
+Run everything from a copy of the `ml/` folder: that copy is the working directory. The code is sourced
+relative to it (`config*.R`, `R/`, `python/`, `reporting/`), and the scripts contain no local file paths.
+Data files are read by bare name from the working directory or from the relative subfolders below, and
+every cache and output is written to relative subfolders that the pipeline creates. `ML_SIDE_CONFIG`
+(`config_original.R` or `config_icd_pair.R`) chooses the recurrence definition's settings.
+
+Before running, place in the working directory:
+
+```
+ml/                                   (the copy of this folder)
+├── diet_data_updated__participant.csv, diet_data_updated__death.csv, fluid_table.csv,
+│   extra_fluid_participant.csv, biochem_participant.csv, additional_bloods_participant.csv,
+│   pheno_allsf_nsf.txt                                            UK Biobank extracts
+├── MA_score.<p>.profile, AoU_score.<p>.profile (REC_score.<p>.profile optional)   PRS profiles
+├── original/                         grid hand-offs, original definition (create it)
+├── icd_pair/                         grid hand-offs, ICD-pair definition (create it)
+├── aou_results/<model set>/, aou_results/paired/                 All of Us exports, for reporting
+└── inter_event_time_km_summary_aou.csv, virtual_stone_clinic_recurrence_rates_aou.csv,
+    thesis_anyevent_tdauc5y.csv                                    aggregate tables, for reporting
+```
+
+## Inputs
+
+- **UK Biobank extracts**, in the working directory:
+  - `diet_data_updated__participant.csv`: diet; also year/month of birth and age at recruitment.
+  - `diet_data_updated__death.csv`
+  - `fluid_table.csv`
+  - `extra_fluid_participant.csv`
+  - `biochem_participant.csv`
+  - `additional_bloods_participant.csv`
+- **PRS profiles** (PLINK `--score` output), in the working directory, from `ukb/prs`:
+  - `MA_score.<p>.profile` for p = 0.001, 0.05, 0.1, 0.3: the meta-analysis score used for training.
+  - `AoU_score.<p>.profile` for p = 0.001, 0.05, 0.1, 0.2: the All of Us-discovered score, used for the
+    test-set portability check.
+  - `REC_score.<p>.profile` files are used only if present.
+- **Hand-offs from the grid analysis** (`ukb/recurrence_models/01_prognostic_accuracy_grid_search.Rmd`).
+  The grid is run once per definition, each in its own working directory (see `ukb/README.md`). Create
+  `original/` and `icd_pair/` in the ML working directory and copy into each that definition's
+  `transitions_long_ukb.csv`, `dates_detailed_ukb.csv`, `event_dates_long_ukb.csv`,
+  `event_presentation_ukb.csv`, `event_covariates_ukb.rds`, `pmhx_cleaned_1.rds` … `pmhx_cleaned_4.rds`
+  and `age_at_first_stone_df.rds`. The knit copies these files, the PRS profiles and
+  `pheno_allsf_nsf.txt` into `inputs_<definition>/`, and copies them again whenever the source is newer.
+
+### Prepared inputs (no released code produces these)
+
+| File | Location | Used by |
+|---|---|---|
+| `pheno_allsf_nsf.txt` (stone-former phenotype file) | working directory | copied by `bootstrap_inputs()`; no stage reads it |
+| `thesis_anyevent_tdauc5y.csv`: 5-year cumulative/dynamic AUC, UKB test and All of Us, any-event and 1st stone. Columns `definition, analysis, model, label, UKB_holdout_tdAUC5y, UKB_n, UKB_events, AoU_tdAUC5y, AoU_n, AoU_events` | working directory | `reporting/09_anyevent_tdauc.R` |
+| All of Us external-validation exports from `07_ml_external_validation` (aggregate, small cells suppressed): `<name>{_eur}__<model set>.csv` for each model set, including the EAU head-to-head exports `aou_eau_head_to_head{,_reclass}`, and `aou_model_set_paired_<original set>_vs_<ICD-pair set>.csv` | `aou_results/<model set>/` (one subfolder per model set, e.g. `aou_results/original_ma/`), and `aou_results/paired/` for the paired file | `reporting/06`–`13` |
+| All of Us recurrence-phenotype exports from `02_recurrence_phenotype`: `inter_event_time_km_summary_aou.csv`, `virtual_stone_clinic_recurrence_rates_aou.csv` | working directory | `reporting/01_recurrence_levels.R` |
+| `phantom_events_icd10_chapters.csv`, `phantom_events_top_icd10_codes.csv`, `nelson_aalen_1_vs_2plus_ukb_both_defs.{csv,pdf}`, `mcf_from_1st_stone_ukb_vs_aou.csv`: aggregate tables comparing the two definitions | `figures_adhoc/` | not read by any script |
+
+The model-set labels of the All of Us exports (the `aou_results/` subfolder names) are set in
+`reporting/config_local.R` (`AOU_MODEL_SETS`: `original_ma`, `icd_pair_ma`).
+
+## Run order (per definition, then reporting)
+
+All commands run in the working directory (the copy of `ml/`). Set the definition once, e.g.
+`export ML_SIDE_CONFIG=config_original.R`, run steps 1–7, then repeat with `config_icd_pair.R`.
+`<def>` below is `original` or `icd_pair`.
+
+1. **Knit the pipeline.**
+   `Rscript -e 'rmarkdown::render("recurrence_ml_pipeline.Rmd", output_file = paste0("recurrence_ml_pipeline_", sub("^config_(.*)[.]R$", "\\1", Sys.getenv("ML_SIDE_CONFIG")), ".html"))'`.
+   - Reads: the UK Biobank extracts, the PRS profiles, `pheno_allsf_nsf.txt` and the hand-offs in `<def>/`.
+   - Writes: `inputs_<def>/` (copies of those inputs), the stage caches `cache_<def>/01_…`–`11_…`
+     (e.g. `04_ag_intervals.csv`, `07_clean.csv`, `07b_clean_dr.csv`, `09_registry.rds`,
+     `10_holdout_metrics.csv`, `10_cindex_comparison.csv`, `11_predictions.rds`), model cells
+     `ml_cache_<def>/cvres_*.rds`, figures and tables in `outputs_<def>/`, full model bundles in
+     `outputs_<def>/models/`, DeepHit/DeepSurv checkpoints in `outputs_<def>/dl_checkpoints/`, and
+     `recurrence_ml_pipeline_<def>.html`.
+2. **Collect predictions:** `Rscript R/run_collect_predictions.R`. Reads `cache_<def>/` (`04_ag_intervals.csv`,
+   `07_clean.csv`, `07b_clean_dr.csv`, `09_registry.rds`); writes `cache_<def>/11_predictions.rds`.
+3. **Decision curves:** `Rscript R/run_dca_ukb.R`. Reads `cache_<def>/` (including `11_predictions.rds`);
+   writes `outputs_<def>/dca_per_event.*`, `dca_any_event.*`, `*_model_rank.csv`, `pwp_dca.*`,
+   `two_vs_one_cut_dca.pdf` and `cache_<def>/25_two_vs_one_cut_dca.csv`.
+4. **Primary analysis and two-threshold risk groups:** `Rscript R/run_primary.R`. Reads `cache_<def>/`
+   (`07b_clean_dr.csv`, `04_ag_intervals.csv`, `09_registry.rds`, `10_holdout_metrics.csv`); writes
+   `cache_<def>/25_*.csv` (e.g. `25_primary_delta_cindex.csv`, `25_two_vs_one_cut.csv`,
+   `25_two_threshold_cuts.csv`) and `outputs_<def>/primary_delta_cindex.pdf`, `two_vs_one_cut*.pdf`.
+5. **Export to All of Us.**
+   ```
+   Rscript -e 'source("config.R"); source(Sys.getenv("ML_SIDE_CONFIG")); source("R/ml_00_utils.R"); source("R/ml_09_modelling.R"); source("R/slim_model_bundles.R"); slim_all_bundles()'
+   Rscript R/export_pwp_baseline.R
+   ```
+   Reads `outputs_<def>/models/` and `cache_<def>/` (`10_holdout_metrics.csv`, `25_two_threshold_cuts.csv`,
+   `03_genetics.csv`, `04_outcomes.csv`, `06_best_prs.txt`). Writes `outputs_<def>/models_slim/`: the slim
+   bundles, `manifest_slim.csv`, the feature and genetics contracts, `operating_points.csv`,
+   `tier_cuts.csv`, `prs_cutpoints.csv` (from `R/make_prs_cutpoints.R`, run by `slim_all_bundles()`) and
+   `pwp_baseline_cumhaz.csv`. Copy that folder to the All of Us workspace bucket as
+   `models_slim_sets/<model set>/` (`original_ma`, `icd_pair_ma`; `*_aou` for the sets trained with the
+   All of Us-discovered PRS), where `07_ml_external_validation` reads it.
+6. **Prediction instability:** `Rscript R/run_instability_set.R`. Reads `models_slim/manifest_slim.csv`
+   and `cache_<def>/10_holdout_metrics.csv`, so it runs after step 5; writes the refits to
+   `cache_<def>/26_instability/<key>/` and the summaries `cache_<def>/26_instability_*`. Parallel chunks
+   are described below.
+7. **Category comparison and risk-tier curves:** `Rscript R/run_category_cd.R` writes
+   `outputs_<def>/category_comparison.pdf`, `category_comparison_all_models.pdf`,
+   `category_comparison_binary_k1.csv`, `category_comparison_binary_k1_completecase.csv`;
+   `Rscript R/run_tier_curves.R` (which needs `models_slim/operating_points.csv` and `tier_cuts.csv`) writes
+   the tier-curve figures to `outputs_<def>/`. `Rscript R/run_category_replot.R [folder]` redraws the
+   category figures from CSVs only, optionally with an All of Us folder of `aou_category_comparison*.csv`
+   files (e.g. `aou_results/<model set>`).
+8. **EAU head-to-head (UK Biobank),** once both definitions are done: `Rscript R/run_eau_head_to_head_ukb.R`.
+   Reads `cache_original/` and `cache_icd_pair/` (`11_predictions.rds`, `07b_clean_dr.csv`); writes
+   `figures_adhoc/eau_head_to_head_ukb_metrics.csv` and `figures_adhoc/eau_head_to_head_ukb_reclass.csv`.
+9. **Reporting:** run `reporting/01_recurrence_levels.R` first, then `02`–`15` in any order, e.g.
+   `for f in reporting/[0-9]*.R; do Rscript "$f"; done`. Tables (HTML) and figures (PDF) go to `report/`.
+
+   | Script | Reads | Writes (in `report/`) |
+   |---|---|---|
+   | `01_recurrence_levels.R` | `cache_<def>/04_ag_intervals.csv`; `inter_event_time_km_summary_aou.csv`, `virtual_stone_clinic_recurrence_rates_aou.csv` | `figures_adhoc/recurrence_levels_ukb_vs_aou.csv` |
+   | `02_ukb_primary.R` | `cache_<def>/25_primary_delta_cindex.csv`, `25_two_vs_one_cut.csv` | `ukb_primary_cindex`, `ukb_two_vs_one_cut` |
+   | `03_ukb_winners.R` | `cache_<def>/10_holdout_metrics.csv` | `ukb_winners` |
+   | `04_ukb_dca.R` | `outputs_<def>/dca_*.csv`, `pwp_dca.csv`; `cache_<def>/25_two_vs_one_cut_dca.csv` | `ukb_dca_net_benefit` and the UK Biobank decision-curve figures |
+   | `05_instability.R` | `cache_<def>/26_instability_*` | `instability_primary*`, `instability_trees*` |
+   | `06_aou_primary.R` | `aou_results/<model set>/aou_primary_delta_cindex{,_eur}__*.csv`, `aou_two_vs_one_cut{,_eur}__*.csv`; `cache_<def>/25_primary_delta_cindex.csv` | `aou_primary_cindex`, `aou_two_vs_one_cut` |
+   | `07_aou_binary.R` | `aou_results/<model set>/aou_external_validation_metrics{,_eur}__*.csv` | `aou_binary_*` |
+   | `08_category.R` | `outputs_<def>/category_comparison_binary_k1.csv`; `aou_results/<model set>/aou_category_{comparison,eau_tests,verdict}__*.csv` | `category_comparison_<def>`, `aou_category_eau_tests`, `aou_category_verdict` |
+   | `09_anyevent_tdauc.R` | `thesis_anyevent_tdauc5y.csv` | `anyevent_tdauc5y` |
+   | `10_aou_calibration_km.R` | `aou_results/<model set>/aou_recurrent_calibration__*.csv`, `aou_km_by_tier_5yr_risk__*.csv` | `aou_recurrent_calibration`, `aou_km_by_tier` |
+   | `11_aou_dca.R` | `aou_results/<model set>/aou_dca{,_eur}__*.csv`, `aou_dca_summary__*.csv`; `outputs_<def>/dca_*.csv` | `aou_dca_<def>_as_is`, `aou_dca_<def>_recalibrated`, `aou_dca_net_benefit`, `eau_risk_either_side` |
+   | `12_eau_head_to_head.R` | `aou_results/<model set>/aou_eau_head_to_head{,_reclass}__*.csv` | `h2h_eau_comparator`, `h2h_matched`, `h2h_reclassification`, `h2h_net_benefit` |
+   | `13_definition_paired.R` | `aou_results/paired/aou_model_set_paired_original_ma_vs_icd_pair_ma.csv`; `aou_results/<model set>/recurrent_event_rate_ratios_aou__*.csv` | `aou_definition_paired`, `aou_rate_ratios` |
+   | `14_literature_levels.R` | `figures_adhoc/recurrence_levels_ukb_vs_aou.csv` | `literature_first_stone`, `literature_by_stone_number`, `literature_any_event` |
+   | `15_supp_recurrent_models.R` | `cache_<def>/10_cindex_comparison.csv` | `supp_recurrent_models` |
+
+`R/ss_validation_tte.R` stands alone. It computes the external-validation sample size for a
+time-to-event outcome by simulation, from aggregate All of Us inputs written into the script.
+
+### Instability chunks in parallel
+
+Each refit is seeded by its index (`set.seed(SEED + b)`), so refits can run in parallel in
+non-overlapping index ranges and give the same result as a sequential run. Refits are cached in
+`cache_*/26_instability/<key>/`.
+
+```
+export ML_SIDE_CONFIG=config_original.R INSTAB_NTHREAD=2      # threads per worker
+KEY=rf_all_portable_from_eventAny_rec_def1
+for r in "1 25" "26 50" "51 75" "76 100"; do
+  set -- $r; Rscript R/run_instability_chunk.R $KEY $1 $2 oob &
+done; wait
+Rscript R/run_instability.R $KEY 100 oob      # summarises once every refit is cached
+```
+
+`run_instability_set.R` runs 200 refits for the primary model (bootstrap) and the per-outcome tree winners
+(out-of-bag), and `cfg$INSTAB_B_AOU` = 100 for the other tree models shipped to All of Us. In the reported
+analysis, most tree models were summarised on 100 refits; the reported table gives the count for each
+model. Use `run_instability.R <key> <B> oob` to set B per model.
+
+## Outputs
+
+Per definition, in the working directory:
+
+- `cache_<definition>/`: stage caches (participant level), the model registry, hold-out metrics
+  (`10_*`), predictions (`11_predictions.rds`), primary-analysis tables (`25_*`) and instability
+  summaries (`26_instability_*`).
+- `outputs_<definition>/`: figures and aggregate tables, full model bundles (`models/`) and the bundles
+  exported to All of Us (`models_slim/`).
+
+Reporting writes `figures_adhoc/` (UK Biobank EAU head-to-head and recurrence levels) and `report/`.
+
+## Implementation notes
+
+- **PRS orientation.**
+  - The `MA_score.*` profiles are negated on loading (`cfg$PRS_NEGATE_PREFIXES`), so `PRS_cont` reads
+    higher score = higher genetic risk.
+  - The merge stage stops if the training PRS has AUC < 0.5 in the risk direction, or if the training
+    and test PRS do not correlate positively.
+- **PRS in the bundles.**
+  - `PRS_cont` is the only genetic model input. It is the PLINK `SCORE`, a per-allele mean; when scoring
+    per chromosome, recombine as `sum(SCORESUM) / sum(CNT)`.
+  - Its six dichotomisations (Youden cut-points, deciles, quartiles) are comparator classifiers, frozen
+    in UK Biobank in `models_slim/prs_cutpoints.csv`. `Optimal_cutpoint_le` carries no signal.
+  - All of Us re-centres `PRS_cont` onto the UK Biobank scale with ranks preserved, and does not
+    transport the six flags.
+- **Inputs.** Hand-off files are copied into `inputs_<definition>/` and copied again when the source is
+  newer. A refresh is logged, because cached model cells built on the older files are then stale.
+- **Outcomes.**
+  - Binary labels count only events within `FOLLOW_UP_YRS` of the starting stone.
+  - Rows censored before the horizon without k events are unlabelled.
+  - Labelled rows carry IPCW weights from the reverse Kaplan–Meier of censoring per starting event and k,
+    capped at `IPCW_MAX`.
+- **Time zero.**
+  - Bloods and anthropometrics (recruitment visit only) count only if the visit was on or before the
+    starting stone. The visit date is bracketed from year/month of birth and age at recruitment, and an
+    ambiguous visit counts as after.
+  - Values after time zero are set missing and imputed.
+- **Features.**
+  - Features with no All of Us equivalent (Townsend index, spot-urine sodium/potassium/creatinine) are
+    excluded when the feature groups are built, so every model can be validated externally.
+  - Comorbidities are time-varying for stones 1–4, and the stone-4 state is carried forward.
+  - `n_eau_components` (EAU comorbidity flags + first stone before 25) reproduces `eau_high` when ≥ 1. It
+    replaces `eau_high` in the clinical block and is left out of the comprehensive sets.
+- **Imputation.** MICE is fitted on training rows only. The random-forest engine falls back to predictive
+  mean matching, then to the median/mode.
+- **Recurrent-event models.**
+  - RSF, XGBoost-Cox and the deep models are fitted on gap time with `tstart` as a covariate, because
+    these packages cannot express left truncation.
+  - The reported C-index is gap-time Harrell's C, truncated at 5 years and stratified by event number.
+  - The shared-frailty model uses the SPARE GWAS null-model specification; held-out predictions use the
+    fixed effects only.
+- **Deep learning.**
+  - DeepHit/DeepSurv networks are stored in the cached cell and scored out of process by
+    `python/dl_weights.py`: tensors extracted to `.npz`, scored with numpy.
+  - DeepHit is a ranking only, because its interval-to-time map is not stored.
+- **Export to All of Us.**
+  - Slim bundles replace the MICE imputer with a median/mode imputer from the training statistics, strip
+    the fitted objects, re-verify the predictions, and scan for any retained frame with more than 5 rows.
+  - Random survival forests are never exported: randomForestSRC needs the training design to predict.
+- **Model selection** for the deployable rule uses gates fixed in advance (ordered tiers, low tier ≥ 10%
+  of the cohort, low-tier 5-year risk with its whole 95% CI below 20%) and an interpretability
+  tie-break, not an AUC ranking (`R/ml_22_selection_rule.R`).
+- **Instability** resamples participants and re-derives cut-offs on the validation split in every
+  refit. Regression cells use the ordinary bootstrap and tree cells the out-of-bag bootstrap.
+- **External AUC.** The All of Us and category-comparison AUC is Uno's IPCW cumulative/dynamic AUC at
+  5 years, with paired participant-bootstrap tests. Complete-case AUC is the sensitivity analysis.
+
+## External resources
+
+- pycox / torchtuples: https://github.com/havakv/pycox
+- survivalmodels (DeepHit/DeepSurv wrappers): https://cran.r-project.org/package=survivalmodels
+- pmsampsize / pmvalsampsize: https://cran.r-project.org/package=pmsampsize,
+  https://cran.r-project.org/package=pmvalsampsize
+- Riley RD et al. Minimum sample size for external validation of a clinical prediction model with a
+  time-to-event outcome. Stat Med 2022;41:1280–95.
+- Riley RD, Collins GS. Stability of clinical prediction models developed using statistical or machine
+  learning methods. Biom J 2023.

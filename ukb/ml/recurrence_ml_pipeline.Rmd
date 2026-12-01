@@ -1,0 +1,912 @@
+---
+title: "Recurrence ML pipeline (UK Biobank)"
+output:
+  html_document:
+    toc: true
+    toc_depth: 2
+  word_document:
+    toc: true
+    toc_depth: '2'
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+# Overview
+
+Develops the recurrence prediction models in UK Biobank for one recurrence definition, chosen by the
+`ML_SIDE_CONFIG` environment variable (`config_original.R` or `config_icd_pair.R`). The chunks source
+the numbered `R/ml_*.R` stages, cache every stage under `cfg$CACHE_DIR` and every model cell under
+`cfg$ML_CACHE_DIR`, and write figures, tables and exported model bundles to `cfg$OUT_DIR`.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = TRUE, warning = FALSE,
+                      fig.width = 11, fig.height = 6)
+source("config.R")
+if (!nzchar(Sys.getenv("ML_SIDE_CONFIG")))
+  stop("Set ML_SIDE_CONFIG to config_original.R or config_icd_pair.R")
+source(Sys.getenv("ML_SIDE_CONFIG"))   # recurrence definition: hand-off and output folders
+for (f in sprintf("R/ml_%02d_%s.R", 0:10,
+                  c("utils","diet","biochemistry","genomics","outcomes","pmhx",
+                    "merge","clean","preprocessing","modelling","validation")))
+  source(f)
+source("R/ml_dr.R")   # un-numbered DR toolkit: UMAP, corr/NZV filter, LASSO, Boruta
+source("R/ml_04b_timing_censoring.R") # time-zero rule for bloods + IPCW censoring weights
+source("R/ml_25_primary.R")           # primary dC vs EAU + two-threshold risk groups
+source("R/ml_26_instability.R")       # individual prediction instability (bootstrap)
+source("R/ml_11_figures.R")  # result figures (ROC, calibration, PRS increment, forest, heatmaps)
+source("R/ml_12_export.R")   # export best models (portable bundles) for AoU validation
+source("R/ml_13_nested_cv.R") # nested CV for the winning cells (vs the single hold-out)
+source("R/ml_14_extra_validation.R") # time-dependent AUC + subgroup performance
+source("R/ml_15_pwp_reporting.R")   # PWP specification, stratum-wise C, PH check, DCA
+source("R/ml_16_category_comparison.R") # per-event vs any-event vs recurrent-event
+source("R/ml_17_discharge.R")           # early-discharge yield / safety
+source("R/ml_18_eau_comparison.R")      # paired DeLong vs EAU risk stratification
+source("R/ml_19_discharge_selection.R") # statistical model choice FOR discharge
+source("R/ml_21_km_by_tier.R")          # KM + 5-year recurrence risk by risk tier
+source("R/ml_24_external_figures.R")     # curve estimators shared with 07_ml_external_validation
+source("R/ml_27_tier_curves.R")          # risk-group MCF/KM with 95% bands
+source("R/ml_22_selection_rule.R")      # selection rule + audit
+source("R/ml_23_sample_size.R")         # TRIPOD item 8: Riley sample-size adequacy
+load_ml_packages()
+for (d in c(cfg$INPUTS_DIR, cfg$CACHE_DIR, cfg$ML_CACHE_DIR, cfg$OUT_DIR))
+  if (!dir.exists(d)) dir.create(d, recursive = TRUE)
+set.seed(cfg$SEED)
+```
+
+# 0. DeepHit / DeepSurv Python environment
+
+```{r dl-bootstrap}
+if (isTRUE(cfg$RUN_DL)) cfg$RUN_DL <- try_dl_setup()
+vlog("RUN_DL = ", cfg$RUN_DL,
+     if (!cfg$RUN_DL) " (DeepHit/DeepSurv cells will be skipped)" else "", level = "step")
+```
+
+# 0b. Copy the hand-off inputs
+
+```{r bootstrap-inputs}
+bootstrap_inputs()
+```
+
+# 1. Diet + fluid features
+
+```{r stage-01-diet}
+diet <- read_or_build("01_diet.csv", build_diet)
+vlog("diet: ", nrow(diet), " participants; fluid_intake non-NA = ",
+     sum(!is.na(diet$fluid_intake)))
+```
+
+# 2. Serum biochemistry + anthropometrics
+
+```{r stage-02-biochem}
+serum <- read_or_build("02_serum.csv", build_biochem)
+vlog("serum: ", nrow(serum), " participants x ", ncol(serum), " cols")
+```
+
+# 3. Genomics (PRS)
+
+```{r stage-03-genomics}
+# Genetic principal components are not used as model features.
+genetics <- read_or_build("03_genetics.csv", build_genomics)
+vlog("genetics: ", nrow(genetics), " participants; ",
+     length(grep("^PRS_p", names(genetics))), " PRS thresholds")
+```
+
+# 4. Recurrence outcomes + recurrent-event (counting-process) intervals 
+
+```{r stage-04-outcomes}
+outcomes <- read_or_build("04_outcomes.csv", build_outcomes)
+ag_df    <- read_or_build("04_ag_intervals.csv", build_ag_intervals)
+# Per-event grid targets (starting event 1-4 × ≥1/≥2/≥3 subsequent events). Must
+# exist on disk before the factorial: .get_prepared() reads it from this cache.
+grid_outcomes <- read_or_build("04_outcomes_grid.csv", build_outcomes_grid)
+vlog("outcomes: ", nrow(outcomes), " participants; events k1/k2/k3 = ",
+     sum(outcomes$actual_k1 == 1, na.rm = TRUE), "/",
+     sum(outcomes$actual_k2 == 1, na.rm = TRUE), "/",
+     sum(outcomes$actual_k3 == 1, na.rm = TRUE))
+vlog("recurrent-event intervals: ", nrow(ag_df), " rows; max event = ", max(ag_df$from_event_num))
+vlog("per-event grid: ", nrow(grid_outcomes), " (participant × starting-event) rows")
+# Censoring-aware labels (ml_04b): who is labelled, who is censored before 5 y
+# (weight 0, represented through the IPCW weights of the rest), and deaths.
+grid_outcomes |>
+  dplyr::group_by(from_event) |>
+  dplyr::summarise(n = dplyr::n(),
+                   labelled_k1 = sum(!is.na(actual_k1)),
+                   censored_lt5y = sum(is.na(actual_k1)),
+                   died_within_5y = sum(died_within_horizon == 1L, na.rm = TRUE),
+                   prev_complete_case = round(mean(actual_k1, na.rm = TRUE), 3),
+                   prev_ipcw = round(sum(ipcw_k1 * actual_k1, na.rm = TRUE) /
+                                       sum(ipcw_k1[!is.na(actual_k1)]), 3),
+                   max_weight = round(max(ipcw_k1), 2), .groups = "drop") |>
+  knitr::kable(caption = "Recurrence (>=1 event within 5 years) by starting event: complete-case vs censoring-weighted")
+```
+
+# 5. Comorbidities (EAU components) + age 
+
+```{r stage-05-pmhx}
+pmhx <- read_or_build("05_pmhx.csv", build_pmhx)
+vlog("pmhx: ", nrow(pmhx), " participants; EAU-high components present = ",
+     length(intersect(eau_cond_cols, names(pmhx))))
+```
+
+# 6. Merge + PRS dichotomisations
+
+```{r stage-06-merge}
+merged <- read_or_build("06_merged.csv", build_merge)
+vlog("merged: ", nrow(merged), " participants x ", ncol(merged), " cols")
+```
+
+# 7. Clean (outlier trim + final typing)
+
+```{r stage-07-clean}
+clean_df <- read_or_build("07_clean.csv", build_clean)
+# missingness snapshot (pre-MICE)
+miss <- sort(colMeans(is.na(clean_df)), decreasing = TRUE)
+miss <- miss[miss > 0][seq_len(min(25L, sum(miss > 0)))]
+if (length(miss)) {
+  par(mar = c(4, 12, 2, 1)); barplot(rev(miss), horiz = TRUE, las = 1,
+    cex.names = 0.6, main = "Top missingness (pre-MICE)", xlab = "fraction NA")
+}
+```
+
+# 7b. Dimensionality reduction (UMAP embeddings, decorrelation, EDA)
+
+```{r stage-07b-dimreduction, fig.height=5}
+if (isTRUE(cfg$DR_ENABLE)) {
+  groups0 <- build_feature_groups(clean_df)              # raw groups (pre-DR)
+
+  # UMAP: global + per-block embeddings attached as columns (unsupervised).
+  # Embedded from bloods measured on or before the INDEX stone (ml_04b), so a
+  # measurement taken after time zero cannot re-enter through the embedding;
+  # clean_df keeps the raw columns, which the per-row rule handles later.
+  .idx <- .index_dates_cached()
+  # not .t0: that name is the logger's start time (ml_00_utils.R)
+  .idx_t0 <- .idx$index_date[match(as.character(clean_df$participant_id), .idx$participant_id)]
+  um <- build_umap_features(
+    apply_predictor_timing(clean_df, .idx_t0,
+                           rule = if (identical(cfg$PREDICTOR_TIMING, "all")) "all" else "pre_t0"),
+    groups0)
+  .ucols <- setdiff(names(um$df), names(clean_df))
+  clean_df <- dplyr::bind_cols(clean_df, um$df[, .ucols, drop = FALSE])
+
+  # Correlation + near-zero-variance filter over all_with_prs -> decorrelated set.
+  dec <- corr_nzv_filter(clean_df, groups0$all_with_prs, cutoff = cfg$DR_CORR_CUTOFF)
+  writeLines(dec, file.path(cfg$CACHE_DIR, "dr_decorrelated_cols.txt"))
+
+  data.table::fwrite(clean_df, file.path(cfg$CACHE_DIR, "07b_clean_dr.csv"))
+
+  # ---- EDA: 2D UMAP embeddings coloured by recurrence / EAU / PRS ----
+  if (all(c("umapG_1", "umapG_2") %in% names(clean_df))) {
+    eda <- clean_df |>
+      dplyr::mutate(
+        recurrence = factor(ifelse(actual_k1 == 1, "≥1 event", "no event")),
+        eau        = factor(ifelse(eau_high == 1, "EAU high", "EAU low")),
+        prs_tertile = if ("PRS_cont" %in% names(clean_df))
+          dplyr::ntile(PRS_cont, 3) |> factor(labels = c("low","mid","high")) else NA)
+    # Collected into a named list rather than one recycled object, so each
+    # embedding stays reachable after the run as fig_umap_eda[["recurrence"]] etc.
+    fig_umap_eda <- list()
+    for (cb in c("recurrence", "eau", "prs_tertile")) {
+      if (all(is.na(eda[[cb]]))) next
+      fig_umap_eda[[cb]] <- umap_embedding_plot(eda, "umapG_1", "umapG_2", cb,
+                                                title = paste("UMAP (global) by", cb))
+      print(fig_umap_eda[[cb]])
+      ggplot2::ggsave(file.path(cfg$OUT_DIR, paste0("umap_global_", cb, ".pdf")),
+                      fig_umap_eda[[cb]], width = 7, height = 6)
+    }
+  }
+} else vlog("DR disabled (cfg$DR_ENABLE = FALSE)")
+```
+
+# 8. Feature groups + split summary
+
+```{r stage-08-preprocess}
+groups <- build_feature_groups(clean_df)
+grp_tbl <- tibble::tibble(group = names(groups),
+                          n_features = vapply(groups, length, integer(1)))
+print(grp_tbl)
+# event balance per target
+bal <- tibble::tibble(
+  target = c("rec_def1","rec_def2","rec_def3"),
+  n      = c(sum(!is.na(clean_df$actual_k1)), sum(!is.na(clean_df$actual_k2)), sum(!is.na(clean_df$actual_k3))),
+  events = c(sum(clean_df$actual_k1==1,na.rm=TRUE), sum(clean_df$actual_k2==1,na.rm=TRUE), sum(clean_df$actual_k3==1,na.rm=TRUE)))
+print(bal)
+```
+
+# 9. Model factorial (feature-group ablation + new models × targets)
+
+```{r stage-09-model}
+registry <- run_model_factorial(clean_df, ag_df, groups)
+vlog("trained/loaded ", length(registry), " model cells", level = "step")
+```
+
+# 10. Validation — hold-out metrics, ablation, PRS delta, sensitivity
+
+```{r stage-10a-holdout}
+# evaluate_holdout scores BOTH the validation split (model selection) and the
+# test split (final reporting). Winners are picked on validation; every figure
+# downstream uses the TEST split only, so `holdout` is filtered to test here.
+holdout_all <- evaluate_holdout(registry, clean_df, ag_df)
+winners     <- pick_winners(holdout_all)                 # selects on the validation split
+holdout     <- dplyr::filter(holdout_all, split == "test")
+headline <- holdout |>
+  dplyr::filter(metric %in% c("AUC", "Cindex_5y"))
+# Test 1 (primary) = UKB/MA PRS; Test 2 (secondary) = AoU PRS portability. The
+# ablation / PRS-delta / DR plots below use the PRIMARY test only; the AoU test
+# is summarised separately in panel (D).
+headline_primary <- headline |> dplyr::filter(test_cohort == "UKB (MA PRS)")
+print(headline |> dplyr::arrange(outcome, test_cohort, dplyr::desc(value)))
+```
+
+```{r stage-10b-plots, fig.height=7}
+library(ggplot2)
+# (A) feature-group ablation — AUC per group on the primary binary target
+abl <- headline_primary |>
+  dplyr::filter(model == "xgb", outcome == paste0("bin", cfg$PRIMARY_BIN_K),
+                !label %in% c("all_no_prs"))
+if (nrow(abl)) {
+  print(ggplot(abl, aes(reorder(label, value), value)) +
+    geom_col(fill = "#3367d6") +
+    geom_errorbar(aes(ymin = ci_lo, ymax = ci_hi), width = .2, na.rm = TRUE) +
+    coord_flip(ylim = c(0.4, 1)) + geom_hline(yintercept = .5, lty = 2) +
+    labs(x = NULL, y = "Hold-out AUC",
+         title = sprintf("Feature-group ablation (xgboost, >=%d events @5y)", cfg$PRIMARY_BIN_K)) +
+    theme_bw())
+}
+
+# (B) with vs without PRS — delta per model × outcome (primary MA-PRS test)
+delta <- headline_primary |>
+  dplyr::filter(label %in% c("all_no_prs", "all_with_prs")) |>
+  dplyr::select(model, outcome, label, value) |>
+  tidyr::pivot_wider(names_from = label, values_from = value) |>
+  dplyr::mutate(delta = all_with_prs - all_no_prs)
+print(delta)
+data.table::fwrite(delta, file.path(cfg$CACHE_DIR, "10_delta_with_vs_without_prs.csv"))
+if (nrow(delta))
+  print(ggplot(delta, aes(reorder(paste(model, outcome), delta), delta)) +
+    geom_col(aes(fill = delta > 0)) + coord_flip() +
+    scale_fill_manual(values = c(`TRUE` = "#1b9e77", `FALSE` = "#d95f02"), guide = "none") +
+    labs(x = NULL, y = "Δ metric (with PRS − without PRS)",
+         title = "Incremental value of PRS") + theme_bw())
+
+# (C) Dimensionality-reduction comparison — raw all_with_prs vs UMAP / decorrelated
+#     / LASSO / Boruta representations, on the primary binary target + AG.
+dr_cmp <- headline_primary |>
+  dplyr::filter(label %in% c("all_with_prs", "umap_global", "umap_serum",
+                             "umap_genetics", "decorrelated_all",
+                             "selected_lasso", "selected_boruta")) |>
+  dplyr::arrange(outcome, dplyr::desc(value))
+data.table::fwrite(dr_cmp, file.path(cfg$CACHE_DIR, "10_dr_comparison.csv"))
+print(dr_cmp)
+if (nrow(dr_cmp))
+  print(ggplot(dr_cmp, aes(reorder(label, value), value, fill = outcome)) +
+    geom_col(position = "dodge") + coord_flip(ylim = c(0.4, 1)) +
+    geom_hline(yintercept = 0.5, lty = 2) +
+    labs(x = NULL, y = "Hold-out AUC / C-index",
+         title = "Dimensionality reduction vs raw features") + theme_bw())
+
+# (D) PRS PORTABILITY — Test 1 (UKB/MA PRS) vs Test 2 (AoU PRS) on the SAME
+#     held-out participants, for every PRS-bearing cell. Quantifies how well a
+#     model trained on the MA PRS transfers when the held-out set is scored with
+#     the AoU-discovered PRS instead.
+portab <- headline |>
+  dplyr::filter(label %in% c("all_with_prs", "genetics")) |>
+  dplyr::select(model, outcome, label, metric, test_cohort, value) |>
+  tidyr::pivot_wider(names_from = test_cohort, values_from = value) |>
+  dplyr::rename(MA_PRS = `UKB (MA PRS)`, AoU_PRS = `AoU PRS`)
+if ("AoU_PRS" %in% names(portab)) {
+  portab <- portab |> dplyr::mutate(delta_aou_minus_ma = AoU_PRS - MA_PRS)
+  data.table::fwrite(portab, file.path(cfg$CACHE_DIR, "10_prs_portability_ma_vs_aou.csv"))
+  print(portab)
+  plt <- portab |>
+    tidyr::pivot_longer(c(MA_PRS, AoU_PRS), names_to = "test_cohort", values_to = "value") |>
+    dplyr::filter(!is.na(value))
+  if (nrow(plt))
+    print(ggplot(plt, aes(reorder(paste(model, label, outcome), value), value,
+                          fill = test_cohort)) +
+      geom_col(position = "dodge") + coord_flip(ylim = c(0.4, 1)) +
+      geom_hline(yintercept = 0.5, lty = 2) +
+      scale_fill_manual(values = c(MA_PRS = "#3367d6", AoU_PRS = "#e6550d"),
+                        labels = c(MA_PRS = "Test 1: UKB (MA) PRS",
+                                   AoU_PRS = "Test 2: AoU PRS")) +
+      labs(x = NULL, y = "Hold-out AUC / C-index", fill = NULL,
+           title = "PRS portability: MA PRS vs AoU PRS on the held-out set") +
+      theme_bw())
+} else {
+  message("AoU PRS portability test not available (no AoU carriers on test rows).")
+}
+```
+
+```{r stage-10c-importance-sensitivity, fig.height=6}
+# `winners` were selected on the validation split in stage-10a.
+print(winners |> dplyr::select(outcome, model, label, value))
+
+invisible(compute_importance(winners, registry, clean_df, ag_df))
+
+# compute_importance() draws SHAP only for xgboost cells; this turns the cached
+# importance tables of every OTHER winner into a figure, then pools them.
+invisible(importance_plots())
+fig_top_factors <- top_factors_panel()
+
+sens_df <- compute_dich_sensitivity(winners, registry, clean_df, ag_df)
+if (nrow(sens_df))
+  print(ggplot(sens_df, aes(value, dichotomisation, colour = outcome)) +
+    geom_point(size = 2.5) + facet_wrap(~ winner, ncol = 1, scales = "free_x") +
+    labs(x = "Metric value", y = NULL,
+         title = "Winning model × 6 PRS dichotomisations (one active at a time)") +
+    theme_bw())
+```
+
+## Export best models for external (AoU) validation
+
+```{r stage-10f-export-models}
+# Per-outcome winners plus the portable feature-set cells as bundles (model + training recipe
+# state) in cfg$OUT_DIR/models/, scored with score_model_bundle(readRDS("model_<key>.rds"), newdata).
+model_manifest <- export_winners(
+  winners, registry, clean_df, ag_df,
+  # every label the slim winner selection can pick is exported, whether or not it wins here
+  extra_keys = grep("(all_with_prs|all_no_prs|all_portable|clinical|comorbidities_eau|eau_components)",
+                    names(registry), value = TRUE))
+print(model_manifest)
+```
+
+
+# Primary analysis: recurrent-event discrimination vs EAU
+
+The improvement in Harrell's C (gap time, truncated at 5 years, stratified by event number) of each
+recurrent-event model over a PWP gap-time model with EAU high risk alone, on the same test intervals,
+with a paired participant-clustered bootstrap. The primary model is `pwp_gt_all_portable_prs_ag`.
+
+```{r stage-25-primary, fig.height=7}
+pdc <- primary_delta_cindex(registry, clean_df, ag_df)
+knitr::kable(pdc |> dplyr::select(model, label, primary, n_participants, n_intervals, C_model,
+                                  C_eau, delta_C, delta_lo, delta_hi, p, p_holm),
+             digits = 3, caption = "Primary outcome: dC over EAU-only PWP-GT (test split)")
+primary_delta_plot(pdc)
+```
+
+## Risk groups: two cut-offs vs a single Youden cut-off
+
+Rule-out, rule-in and Youden cut-offs for the primary model are frozen on the validation split and
+compared on the test split (purity of the extreme groups, separation, net benefit).
+
+```{r stage-25-two-threshold, fig.height=5}
+tt <- two_threshold_groups(registry, clean_df, ag_df, holdout_all,
+                           key = "pwp_gt_all_portable_prs_ag")   # the primary model
+knitr::kable(tt$cuts, digits = 3, caption = "Frozen cut-offs and group sizes (% of test intervals)")
+knitr::kable(tt$comparison |> dplyr::select(comparison, two_threshold, youden, difference,
+                                            diff_lo, diff_hi, p),
+             digits = 3, caption = "Two cut-offs vs Youden (test split)")
+two_threshold_plots(tt)
+```
+
+## Prediction instability
+
+The complete development procedure is repeated in bootstrap samples of the training participants and
+each refit predicts every development and test interval (`cfg$RUN_INSTABILITY`; the definition configs
+run this outside the knit with `R/run_instability_set.R`).
+
+```{r stage-26-instability, fig.height=6}
+if (isTRUE(cfg$RUN_INSTABILITY)) {
+  pinst <- prediction_instability(registry, clean_df, ag_df, key = "pwp_gt_all_portable_prs_ag")
+  sinst <- instability_summary(pinst)
+  print(knitr::kable(sinst$overall, digits = 3,
+        caption = sprintf("Prediction instability of the primary model (%d bootstrap models)", pinst$B)))
+  print(knitr::kable(sinst$by_tier, digits = 3, caption = "By original risk group"))
+  print(knitr::kable(sinst$cuts, digits = 3, caption = "Cut-offs (linear predictor) across bootstrap models"))
+  print(knitr::kable(dplyr::filter(sinst$coefs, term == "PRS_cont"), digits = 3,
+        caption = "PRS coefficient across bootstrap models"))
+  ip <- instability_plots(pinst, sinst)
+  print(ip$instability); print(ip$mape); print(ip$tier); print(ip$calibration)
+} else cat("cfg$RUN_INSTABILITY is FALSE -- prediction instability not run.\n")
+```
+
+### Tree models: out-of-bag bootstrap
+
+Reads the cached out-of-bag refits of the tree models (`R/run_instability.R <key> <B> oob`) and shows a
+model once all of its refits are present.
+
+```{r stage-26b-instability-trees, fig.height=6}
+if (isTRUE(cfg$RUN_INSTABILITY)) {
+  .slim <- file.path(cfg$OUT_DIR, "models_slim", "manifest_slim.csv")
+  win_keys <- dplyr::filter(winners, model %in% c("rf", "xgb", "xgb_ag"))$key
+  tree_keys <- unique(c(win_keys,
+    if (file.exists(.slim)) dplyr::filter(read.csv(.slim), model %in% c("rf", "xgb", "xgb_ag"))$key))
+  ## 200 refits for the internal winners; 100 for the models shipped to All of Us only
+  B_of <- stats::setNames(ifelse(tree_keys %in% win_keys, cfg$INSTAB_B %||% 200L,
+                                 cfg$INSTAB_B_AOU %||% 100L), tree_keys)
+  .n_cached <- function(k) length(list.files(file.path(.instab_dir(k), "oob"), "^b\\d+\\.rds$"))
+  ready <- tree_keys[vapply(tree_keys, .n_cached, integer(1)) >= B_of[tree_keys]]
+  if (length(setdiff(tree_keys, ready)))
+    cat("not yet run (or incomplete) -- skipped:", paste(setdiff(tree_keys, ready), collapse = ", "), "\n\n")
+
+  tree_inst <- lapply(stats::setNames(ready, ready), function(k) {
+    p <- prediction_instability(registry, clean_df, ag_df, key = k, B = B_of[[k]], method = "oob")
+    s <- instability_summary(p)
+    list(s = s, plots = instability_plots(p, s))
+  })
+
+  if (length(tree_inst)) {
+    .test <- function(k, tab) dplyr::mutate(dplyr::filter(tree_inst[[k]]$s[[tab]], split == "test"),
+                                            key = k, refits = B_of[[k]],
+                                            role = if (k %in% win_keys) "internal winner" else "All of Us",
+                                            .before = 1)
+    ## calibration: slope of observed on predicted across the test deciles, per refit
+    .slope <- function(cal) vapply(split(cal, cal$b), function(x)
+      unname(stats::coef(stats::lm(obs ~ pred, x))[2]), numeric(1))
+    calib_tab <- dplyr::bind_rows(lapply(names(tree_inst), function(k) {
+      cal <- tree_inst[[k]]$s$calib; sl <- .slope(cal); sb <- sl[names(sl) != "0"]
+      rng <- diff(range(cal$pred[cal$b == 0]))
+      tibble::tibble(key = k, decile_range0 = rng, slope0 = sl[["0"]],
+                     slope_median = stats::median(sb),
+                     slope_lo = stats::quantile(sb, .025, names = FALSE),
+                     slope_hi = stats::quantile(sb, .975, names = FALSE),
+                     flat = rng < 0.02)
+    }))
+    hp_tab <- dplyr::bind_rows(lapply(names(tree_inst), function(k) {
+      h <- tree_inst[[k]]$s$hp
+      tibble::tibble(key = k, n_configs_chosen = nrow(h),
+                     pct_original_config = sum(h$pct[h$original]),
+                     pct_top_config = max(h$pct))
+    }))
+
+    print(knitr::kable(dplyr::select(dplyr::bind_rows(lapply(names(tree_inst), .test, tab = "overall")), -split),
+          digits = 3, caption = "Tree models: prediction instability on the test split (out-of-bag bootstrap; refits per model in the refits column)"))
+    print(knitr::kable(dplyr::bind_rows(lapply(names(tree_inst), .test, tab = "by_tier")) |>
+                         dplyr::select(key, tier0, n_intervals, mean_risk0, mean_width95,
+                                       mean_mape, mean_tier_change, pct_tier_change_gt20),
+          digits = 3, caption = "By original risk group (test split); pct_tier_change_gt20 = % of people placed in a different group by > 20% of refits"))
+    print(knitr::kable(dplyr::bind_rows(lapply(names(tree_inst), function(k)
+                         dplyr::mutate(tree_inst[[k]]$s$cuts, key = k, .before = 1))),
+          digits = 3, caption = "Cut-offs (calibrated probability) across refits"))
+    print(knitr::kable(hp_tab, digits = 1,
+          caption = "Hyperparameter choice across refits: how often the original model's configuration won again"))
+    print(knitr::kable(calib_tab, digits = 3,
+          caption = "Calibration slope across refits (test deciles); flat = original decile means span < 0.02, slope not interpretable"))
+    for (k in names(tree_inst)) {
+      ip <- tree_inst[[k]]$plots
+      print(ip$tier + ggplot2::labs(subtitle = k)); print(ip$calibration + ggplot2::labs(caption = k))
+    }
+  }
+} else cat("cfg$RUN_INSTABILITY is FALSE -- prediction instability not run.\n")
+```
+
+# Result figures
+
+Per-event (starting event 1st-4th), any-event (pooled across starting stones) and recurrent-event
+analyses, with the ML models benchmarked against the EAU and PRS classifiers.
+
+```{r stage-11a-predictions}
+# One held-out prediction per (cell × cohort × participant); survival models are also
+# scored against the binary ≥1 recurrence @5y outcome.
+preds <- collect_predictions(registry, clean_df, ag_df)
+# EAU/PRS comparator classifiers restricted to the participants the models were tested on.
+# Per-event and any-event models use different random partitions, so each gets its own table.
+.pairs_of <- function(pat) dplyr::distinct(
+  dplyr::filter(preds, grepl(pat, outcome), !is.na(from_event)),
+  participant_id, from_event)
+
+binary_bench_pe <- binary_benchmarks(.grid_outcomes(), clean_df,
+                                     restrict_ids = .pairs_of("^from_event[0-9]+_rec_def1$"))
+binary_bench_ae <- binary_benchmarks(.grid_outcomes(), clean_df,
+                                     restrict_ids = .pairs_of("^from_eventAny_rec_def1$"))
+binary_bench    <- binary_bench_pe   # default for any other caller
+print(head(binary_bench[order(-binary_bench$value),
+                        c("starting_event","model","value","ci_lo","ci_hi")], 12))
+```
+
+## Incremental value of the PRS (with vs without)
+
+```{r stage-11b-prs, fig.height=6}
+fig_prs_increment <- prs_increment_plot(holdout); if (!is.null(fig_prs_increment)) print(fig_prs_increment)
+```
+
+```{r stage-11-delong-for-figures}
+# Paired DeLong comparisons, computed once and reused by the figure insets and the stage-18 chunk.
+ec <- eau_statistical_comparison(preds)
+if (!is.null(ec)) cat("DeLong comparisons available for the figure insets:", nrow(ec), "\n")
+```
+
+# Per-event analyses: starting event 1st–4th
+
+Binary recurrence (≥1 further stone within 5 years) at each starting event, one forest per event.
+
+### 1st event
+
+```{r stage-11pe-forest-1, fig.height=6}
+fig_forest_event1 <- binary_forest(holdout, binary_bench_pe, event = "1st event", ec = ec); if (!is.null(fig_forest_event1)) print(fig_forest_event1)
+```
+
+### 2nd event
+
+```{r stage-11pe-forest-2, fig.height=6}
+fig_forest_event2 <- binary_forest(holdout, binary_bench_pe, event = "2nd event", ec = ec); if (!is.null(fig_forest_event2)) print(fig_forest_event2)
+```
+
+### 3rd event
+
+```{r stage-11pe-forest-3, fig.height=6}
+fig_forest_event3 <- binary_forest(holdout, binary_bench_pe, event = "3rd event", ec = ec); if (!is.null(fig_forest_event3)) print(fig_forest_event3)
+```
+
+### 4th event
+
+```{r stage-11pe-forest-4, fig.height=6}
+fig_forest_event4 <- binary_forest(holdout, binary_bench_pe, event = "4th event", ec = ec); if (!is.null(fig_forest_event4)) print(fig_forest_event4)
+```
+
+```{r stage-11pe-roc, fig.height=6}
+fig_roc_per_event <- roc_panels(preds, scope = "per_event"); if (!is.null(fig_roc_per_event)) print(fig_roc_per_event)
+```
+
+```{r stage-11pe-calib, fig.height=6}
+fig_calib_per_event <- calibration_panels(preds, scope = "per_event"); if (!is.null(fig_calib_per_event)) print(fig_calib_per_event)
+```
+
+```{r stage-11pe-hist, fig.height=8}
+score_histograms(preds, scope = "per_event")
+```
+
+```{r stage-11pe-km, fig.height=5}
+fig_km_per_event <- km_event_breakdown(ag_df, scope = "per_event"); if (!is.null(fig_km_per_event)) print(fig_km_per_event)
+```
+
+```{r stage-11pe-dca, fig.height=5}
+fig_dca_winner_per_event <- dca_plot(winners, registry, clean_df, ag_df, scope = "per_event"); if (!is.null(fig_dca_winner_per_event)) print(fig_dca_winner_per_event)
+```
+
+# Any-event analyses: pooled across starting stones
+
+Binary recurrence pooled across all starting stones, with participant-clustered inference.
+
+```{r stage-11ae-forest, fig.height=6}
+fig_forest_any_event <- binary_forest(holdout, binary_bench_ae, scope = "any_event", ec = ec); if (!is.null(fig_forest_any_event)) print(fig_forest_any_event)
+```
+
+```{r stage-11ae-roc, fig.height=5}
+fig_roc_any_event <- roc_panels(preds, scope = "any_event"); if (!is.null(fig_roc_any_event)) print(fig_roc_any_event)
+```
+
+```{r stage-11ae-calib, fig.height=5}
+fig_calib_any_event <- calibration_panels(preds, scope = "any_event"); if (!is.null(fig_calib_any_event)) print(fig_calib_any_event)
+```
+
+```{r stage-11ae-hist, fig.height=6}
+score_histograms(preds, scope = "any_event")
+```
+
+```{r stage-11ae-km, fig.height=5}
+fig_km_any_event <- km_event_breakdown(ag_df, scope = "any_event"); if (!is.null(fig_km_any_event)) print(fig_km_any_event)
+```
+
+```{r stage-11ae-dca, fig.height=5}
+fig_dca_winner_any_event <- dca_plot(winners, registry, clean_df, ag_df, scope = "any_event"); if (!is.null(fig_dca_winner_any_event)) print(fig_dca_winner_any_event)
+```
+
+# Recurrent-event analyses (PWP / counting-process)
+
+Recurrent-event models from the 1st event onwards (5-year C-index), with a binary ≥1-recurrence
+ROC/calibration check.
+
+```{r stage-11re-cindex, fig.height=6}
+cidx_cmp <- cindex_comparison(holdout, clean_df, ag_df)
+print(cidx_cmp |> dplyr::filter(test_cohort == "UKB (MA PRS)") |>
+        dplyr::arrange(dplyr::desc(value)) |>
+        dplyr::select(source, model, label, value, ci_lo, ci_hi))
+fig_cindex_forest <- cindex_forest(cidx_cmp, holdout); if (!is.null(fig_cindex_forest)) print(fig_cindex_forest)
+
+# Hazard ratios (PWP, cluster-robust CI) and odds ratios (logistic regression), ranked by distance
+# from the null; terms with fewer than 10 exposed participants are suppressed from the figure.
+fig_effect_forests <- effect_size_forest(registry, clean_df, ag_df)
+
+# PWP reporting set: stratum structure, C by stratum, sensitivity to tail truncation,
+# proportional-hazards check, optimism correction and decision curves.
+pwp_rep <- pwp_report_for_cell(registry, clean_df, ag_df)
+if (!is.null(pwp_rep)) {
+  print(knitr::kable(pwp_rep$stratum, caption = "PWP stratum structure."))
+  print(knitr::kable(pwp_rep$cindex,  caption = "Harrell's C by PWP stratum."))
+  if (!is.null(pwp_rep$sensitivity))
+    print(knitr::kable(utils::head(pwp_rep$sensitivity, 20),
+                       caption = "Sensitivity to stratum truncation."))
+  if (!is.null(pwp_rep$ph$table))
+    print(knitr::kable(pwp_rep$ph$table, caption = "Schoenfeld residual test."))
+  if (!is.null(pwp_rep$optimism))
+    print(knitr::kable(pwp_rep$optimism,
+      caption = paste("Bootstrap optimism correction (participants resampled, model",
+                      "re-derived each replicate). Corrected values are the honest ones.")))
+}
+```
+
+```{r stage-11re-roc, fig.height=5}
+fig_roc_survival <- roc_panels(preds, scope = "survival"); if (!is.null(fig_roc_survival)) print(fig_roc_survival)
+```
+
+```{r stage-11re-calib, fig.height=5}
+fig_calib_survival <- calibration_panels(preds, scope = "survival"); if (!is.null(fig_calib_survival)) print(fig_calib_survival)
+```
+
+```{r stage-11re-hist, fig.height=6}
+score_histograms(preds, scope = "survival")
+```
+
+```{r stage-11re-km, fig.height=5}
+# KM of time-to-next event by ML risk tertile (recurrent-event winner) + comparator KM
+invisible(km_dca_for_winner(winners, registry, clean_df, ag_df))
+
+# KM (time to next stone) and MCF (mean cumulative events) of the winning models, split at each
+# operating point (Youden, rule-out, rule-in); PWP gap-time cells are always included.
+fig_km_mcf <- km_mcf_by_operating_point(
+  winners, registry, clean_df, ag_df,
+  extra_tags = grep("^pwp_gt_.*_ag$", names(registry), value = TRUE))
+```
+
+# Cross-cutting summaries
+
+```{r stage-11f-forest, fig.height=8}
+fig_summary_forest <- summary_forest(holdout, preds, clean_df, ag_df); if (!is.null(fig_summary_forest)) print(fig_summary_forest)
+```
+
+```{r stage-11f2-target-forest, fig.height=10}
+# Each binary target (starting event × recurrence threshold) as its own panel, with the paired
+# DeLong comparisons as insets.
+if (!exists("ec") || is.null(ec)) ec <- eau_statistical_comparison(preds)
+fig_target_auc_forest <- target_auc_forest(holdout, preds, ec = ec)
+if (!is.null(fig_target_auc_forest)) print(fig_target_auc_forest)
+```
+
+```{r stage-11e-accuracy-heatmaps, fig.height=6}
+fig_accuracy_heatmaps <- accuracy_heatmaps(holdout); if (!is.null(fig_accuracy_heatmaps)) print(fig_accuracy_heatmaps)
+```
+
+## Per-event AUC grid (feature group × event presentation × recurrence definition)
+
+```{r stage-11g-auc-grid, fig.height=9}
+fig_ml_auc_heatmap <- make_ml_auc_heatmap(holdout, model = "xgb"); if (!is.null(fig_ml_auc_heatmap)) print(fig_ml_auc_heatmap)
+```
+
+
+
+## Decision curve analysis
+
+Net benefit across threshold probabilities, against treat-all and treat-none.
+Binary models only: net benefit is defined on the probability scale, and the
+recurrent-event models emit a relative risk rather than a probability.
+
+```{r stage-11-dca-pe, fig.height=8}
+dca_panels(preds, clean_df, scope = "per_event")
+```
+
+```{r stage-11-dca-ae, fig.height=6}
+dca_panels(preds, clean_df, scope = "any_event")
+```
+
+## Operating characteristics (sens / spec / PPV / NPV)
+
+At each operating point derived on the validation split (Youden, rule-in, rule-out) and applied
+unchanged to the test split.
+
+```{r stage-11-opchar, fig.height=9}
+operating_characteristics_panel(holdout)
+```
+
+## Nested cross-validation
+
+Outer folds estimate the whole modelling procedure including tuning; the cross marks the single
+held-out estimate for the same cell.
+
+```{r stage-13-nested, fig.height=5}
+nested <- run_nested_cv(registry, clean_df, ag_df, holdout = holdout)
+nested_cv_plot(nested)
+```
+
+
+## Time-dependent AUC (recurrent-event arm)
+
+Discrimination by horizon, on gap time (the scale these learners are fitted on; timeROC has no
+left-truncation term).
+
+```{r stage-14-tdauc, fig.height=6}
+td <- time_dependent_auc(registry, clean_df, ag_df)
+time_dependent_auc_plot(td)
+```
+
+## Subgroup performance
+
+Discrimination within each subgroup, suppressed below `cfg$SUBGROUP_MIN_N` /
+`cfg$SUBGROUP_MIN_EVENTS` (computed in the `stage-14-subgroup-call` chunk below).
+
+# Modelling category comparison
+
+Per-event, any-event and recurrent-event models compared on >= 1 further event within 5 years in the
+same starting-stone strata, and the recurrent-event models on the C-index; with discharge selection,
+EAU comparisons and risk tiers.
+
+```{r stage-19-discharge-selection}
+# Model choice for ruling patients out: partial AUC over the rule-out sensitivity band (bootstrap;
+# DeLong does not test partial AUC) and discharge yield at an accepted recurrence rate
+# (participant-clustered bootstrap).
+pa <- discharge_pauc(preds, min_sens = 0.90)
+if (!is.null(pa)) { cat("--- partial AUC, rule-out region (sens >= 0.90) ---\n")
+                    print(as.data.frame(pa)) }
+yb <- discharge_yield_boot(preds, max_recur = 0.10)
+if (!is.null(yb)) { cat("\n--- discharge yield, paired cluster bootstrap (accept 10%) ---\n")
+                    print(as.data.frame(yb)) }
+if (!is.null(pa) && !is.null(yb)) {
+  j <- merge(pa[, c("outcome","leader")], yb[, c("outcome","leader")],
+             by = "outcome", suffixes = c("_pauc", "_yield"))
+  if (nrow(j)) {
+    cat("\n--- do the two criteria agree on the model to deploy? ---\n")
+    j$agree <- j$leader_pauc == j$leader_yield
+    print(j)
+    cat(sprintf("agreement: %d of %d outcomes\n", sum(j$agree), nrow(j)))
+  }
+}
+```
+
+```{r stage-18-eau-delong, fig.width=12, fig.height=6.5}
+# Paired DeLong tests of the models against EAU risk stratification on the same participants,
+# Holm-adjusted within each comparison family.
+if (!exists("ec") || is.null(ec)) ec <- eau_statistical_comparison(preds)
+if (!is.null(ec)) {
+  print(as.data.frame(ec))
+  cat("\nSignificant after adjustment:", sum(ec$sig, na.rm = TRUE), "of", nrow(ec), "\n")
+  fig_eau_delong <- eau_comparison_plot(ec)
+  if (!is.null(fig_eau_delong)) print(fig_eau_delong)
+}
+
+# Per-event comparison table: Definition A | Definition B | AUC A | AUC B | difference |
+# DeLong p | Holm p, blocked by starting event.
+eau_tbl <- eau_comparison_table(ec, from_events = 1:4)
+if (!is.null(eau_tbl)) {
+  cat("\n--- per-event: EAU vs PRS vs models (paired DeLong) ---\n")
+  print(utils::head(as.data.frame(eau_tbl), 20))
+  cat("\nfull table -> eau_comparison_per_event.csv (",
+      nrow(eau_tbl), " tests)\n", sep = "")
+}
+```
+
+```{r stage-17-discharge, fig.width=12, fig.height=7}
+# Largest low-risk group at an acceptable recurrence rate (NPV floor) in the decision-relevant
+# strata. no_safe_group: no threshold yields a group that safe; trivial: the baseline rate is
+# already below the acceptable rate.
+pol <- discharge_policy(preds)
+cat("--- largest dischargeable low-risk group, decision-relevant strata ---\n")
+print(as.data.frame(pol))
+if (!is.null(pol)) cat(sprintf(
+  "\nINFORMATIVE policies: %d of %d (%d had no safe group, %d were trivial)\n",
+  sum(pol$informative, na.rm = TRUE), nrow(pol),
+  sum(pol$no_safe_group, na.rm = TRUE), sum(pol$trivial, na.rm = TRUE)))
+
+# Three tiers (discharge / intermediate / investigate) from two cuts fixed by clinical tolerance.
+tt <- three_tier_policy(preds, max_low = 0.10, min_high = 0.60)
+if (!is.null(tt)) {
+  cat("--- three-tier: low (discharge) / intermediate / high (investigate) ---\n")
+  print(as.data.frame(tt))
+  cat(sprintf("\nusable schemes: %d of %d | median given a confident call: %.1f%%\n",
+              sum(tt$usable, na.rm = TRUE), nrow(tt),
+              stats::median(tt$decided_pct, na.rm = TRUE)))
+}
+
+dy <- discharge_yield(preds)
+cat("--- discharge yield / safety at each sensitivity constraint ---\n")
+print(as.data.frame(dy))
+# Recurrent-event burden (MCF) by tier.
+tier_cuts_file <- file.path(cfg$OUT_DIR, "..", "outputs", "models_slim", "tier_cuts.csv")
+frozen_cuts <- if (file.exists(tier_cuts_file)) utils::read.csv(tier_cuts_file) else NULL
+fig_mcf_tier <- mcf_by_tier(preds, ag_df, frozen = frozen_cuts)
+if (!is.null(fig_mcf_tier)) print(fig_mcf_tier)
+
+# KM 5-year recurrence by tier (KM keeps participants censored before 5 years).
+tier_file <- file.path(cfg$OUT_DIR, "models_slim", "tier_cuts.csv")
+if (file.exists(tier_file)) {
+  km_tier <- km_by_tier(preds, ag_df, utils::read.csv(tier_file),
+                        from_events = 1:2, ks = 1:3)
+  if (!is.null(km_tier)) { print(km_tier$plot); print(as.data.frame(km_tier$rates)) }
+
+  # The pooled any-event models at every index event, judged by the selection rule.
+  anyk <- unique(utils::read.csv(tier_file)$key[
+            grepl("eventAny", utils::read.csv(tier_file)$key)])
+  km_any <- km_by_tier(preds, ag_df, utils::read.csv(tier_file),
+                       from_events = 1:4, ks = 1:3, keys = anyk,
+                       out_suffix = "_any_event")
+  if (!is.null(km_any)) {
+    print(km_any$plot)
+    # Gates, then a fixed interpretability tie-break (not an AUC ranking).
+    audit <- apply_selection_rule(km_any$rates)
+    print(as.data.frame(audit[audit$from_event == SELECTION_RULE$deploy_event,
+                              c("key","k","low","low_hi95","low_pct","deployable","verdict")]))
+    st <- selection_rule_statement(audit,
+            base_rates = list("1" = 46.6, "2" = 20.9, "3" = 8.2))
+    cat(st)
+    writeLines(st, file.path(cfg$OUT_DIR, "selection_rule_statement.txt"))
+  }
+}
+
+# Sens/spec tiers: low below rule_out (sensitivity >= 0.90), high above rule_in (specificity >= 0.90).
+op_file <- file.path(cfg$OUT_DIR, "models_slim", "operating_points.csv")
+if (file.exists(op_file)) {
+  fig_mcf_tier_ss <- mcf_by_tier(preds, ag_df, basis = "sens_spec",
+                                 operating_points = utils::read.csv(op_file))
+  if (!is.null(fig_mcf_tier_ss)) print(fig_mcf_tier_ss)
+}
+# The same splits with 95% bands (shared with 07_ml_external_validation): two groups at each
+# operating point, three tiers, and KM by tier.
+if (file.exists(op_file) && file.exists(tier_file))
+  tier_curves(preds, ag_df, utils::read.csv(tier_file), utils::read.csv(op_file))
+
+fig_discharge  <- discharge_plot(dy, sens_target = 0.90)
+if (!is.null(fig_discharge)) print(fig_discharge)
+fig_dis_trade  <- discharge_tradeoff_plot(dy)
+if (!is.null(fig_dis_trade)) print(fig_dis_trade)
+```
+
+```{r stage-16-category, fig.width=12, fig.height=7}
+# Primary endpoint (>=1 @5y), then the two sensitivity endpoints. The counting-process model is
+# scored at every transition: on the test split for the figure, on validation for the exploratory table.
+rob_test <- recurrent_on_binary(registry, clean_df, ag_df, split = "test")
+# k = 1 on the time-dependent (IPCW) AUC; k = 2/3 complete-case (any_event_transported() has no
+# weighted path); the complete-case k = 1 table is the sensitivity analysis.
+cc_all <- lapply(1:3, function(k)
+  category_comparison_binary(preds, k = k, recurrent = rob_test,
+                             method = if (k == 1L) "cd" else "complete"))
+cc_k1_complete <- category_comparison_binary(preds, k = 1L, recurrent = rob_test,
+                                             method = "complete")
+cc <- cc_all[[1]]
+print(as.data.frame(cc))
+for (k in 2:3) if (!is.null(cc_all[[k]])) {
+  cat("\n--- sensitivity endpoint: >=", k, " subsequent events @5y ---\n", sep = "")
+  print(as.data.frame(category_verdict(cc_all[[k]], preds = preds,
+                                       recurrent = rob_test, k = k)))
+}
+# Per-event vs best single model, by paired DeLong test on the participants both models scored.
+verdict <- category_verdict(cc, preds = preds, recurrent = rob_test, k = 1L)
+cat("\n--- per-event best vs best SINGLE model, by stratum ---\n")
+print(as.data.frame(verdict))
+# main figure: the three pre-specified recurrent-event models; every model in the supplement
+fig_category <- category_comparison_plot(cc, recurrent_models = c("pwp_gt", "pwp_tt", "xgb_ag"))
+if (!is.null(fig_category)) print(fig_category)
+category_comparison_plot(cc, file = "category_comparison_all_models.pdf")
+
+# Counting-process score against the per-event binary endpoints (validation split, exploratory).
+rob <- recurrent_on_binary(registry, clean_df, ag_df, split = "val")   # exploratory
+if (!is.null(rob)) {
+  cat("\n--- recurrent-event score vs per-event binary endpoints (validation) ---\n")
+  print(as.data.frame(rob |> dplyr::select(model, label, k, stratum_label,
+                                           value, lo, hi, n, ev)))
+}
+
+cat("\n--- primary endpoint 2: recurrent-event burden (C-index) ---\n")
+print(as.data.frame(category_comparison_recurrent(holdout)))
+```
+
+```{r stage-14-subgroup-call, include=FALSE}
+# from_event breaks the pooled any-event model down by starting stone (dropped for per-event targets)
+sg <- subgroup_performance(preds, clean_df,
+                           vars = c("sex", "age_band", "from_event"))
+subgroup_plot(sg)
+```
+
+# Session information
+
+```{r session-info}
+writeLines(capture.output(sessionInfo()), file.path(cfg$OUT_DIR, "session_info.txt"))
+vlog("PIPELINE FINISHED.", level = "step")
+```
+
+# Sample size (TRIPOD item 8)
+
+Riley et al. criteria (pmsampsize) as an adequacy check on the fixed development cohort.
+
+```{r stage-23-sample-size}
+# Riley et al. criteria via pmsampsize (development) and pmvalsampsize (validation).
+ss <- sample_size_justification(n_predictors = 52L)
+if (!is.null(ss)) {
+  cat("--- development cohort (TRIPOD item 8) ---\n")
+  print(as.data.frame(ss$development))
+  cat("\nInterpretation: `max_predictors` is the largest predictor count the\n",
+      "available sample supports at each endpoint. Where it is below the 52\n",
+      "candidates actually used, the comprehensive models are fitted on more\n",
+      "predictors than the cohort will bear, and the parsimonious blocks\n",
+      "(clinical, 4 predictors) are the better-supported specification.\n", sep = "")
+}
+```

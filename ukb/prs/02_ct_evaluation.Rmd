@@ -1,0 +1,1344 @@
+---
+title: "PRS"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+    toc_depth: 2
+  pdf_document:
+    toc: true
+    toc_depth: '2'
+---
+
+# Setup
+UK Biobank C+T polygenic score evaluation: KSD vs no-KSD grids for each weight source, occurrence
+summaries with 95% CIs, LDpred2 occurrence, the UMOD carrier analysis and C+T tuning for recurrence.
+Knit in a working directory holding this Rmd, `prs_occurrence_summary.R` and the input files.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+library(DataExplorer)
+library(gtsummary)
+library(janitor)
+library(parameters)
+library(caret)
+library(ROSE)
+library(pROC)
+library(mice)
+library(MLeval)
+library(grid)
+library(gridExtra)
+library(gt)
+library(gtExtras)
+library(qqman)
+library(survminer)
+library(survival)
+library(umap)
+library(Rtsne)
+library(fabricatr)
+library(anytime)
+library(reticulate)
+library('corrr')
+library(ggcorrplot)
+library("FactoMineR")
+library(factoextra)
+library(xgboost)
+library(shapviz)
+library(rms)
+library(ResourceSelection)
+library(rcompanion)
+```
+\newpage
+
+# Read in data
+```{r}
+# 500kb clumps
+AoU_500kb_p1 <-
+  data.table::fread("AoU_score_500kb.1.profile") %>% as_tibble() %>% subset(select = c(IID, SCORE)) %>% mutate(PRS = SCORE, .keep = "unused")
+
+# Phenotype data
+sf_nsf <- data.table::fread("pheno_allsf_nsf.txt")
+```
+\newpage
+
+# Testing of MA Summary Stats - How much additional diagnostic accuracy does PGS supply?
+## Create null models for p-thresholds
+```{r}
+p.threshold <- c("1e-8","1e-6","1e-4","0.01","0.05","0.1","0.5","1")
+clump_values <- c("250", "500")
+
+# Sort Pheno file
+phenotype <- sf_nsf %>% subset(select = c(IID, pheno))
+colnames(phenotype) <- c("IID", "Trait") 
+
+# Sort Covariate file
+covariates <- sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch))
+
+# Merge phenotype and covariates
+pheno <- merge(phenotype, covariates, by="IID")
+
+# Null model: covariates only (logistic regression)
+null.model <- glm(Trait ~ .,
+                  data = pheno,
+                  family = "binomial")
+
+# Calculate R2 of the null model 
+null.r2 <- nagelkerke(null.model)$Pseudo.R.squared.for.model.vs.null[3,]
+prs.result <- NULL
+prs.result <- data.frame()
+
+# Calculate AUC of the null model
+null.predict <- predict(null.model, type = "response")
+null.auc <- roc(pheno$Trait, null.predict)$auc
+
+# Iterate over p-thresholds + clump values   
+for (clump in clump_values) {
+  for (i in p.threshold) {
+    
+    # Load PRS file for the given clump and p-value threshold
+    prs <- data.table::fread(
+      paste0(
+        "MA_score_",
+        clump,
+        ".",
+        i,
+        ".profile"
+      )
+    ) %>% as_tibble() %>% subset(select = c(IID, SCORE))
+    
+    # Merge the PRS scores with the phenotype data
+    pheno.prs <- merge(pheno, prs, by = "IID")
+    pheno.prs <- pheno.prs %>% subset(select = -IID)
+    
+    # Fit logistic regression model
+    model <- glm(Trait ~ ., 
+                 data = pheno.prs,
+                 family = "binomial")
+    
+    # Calculate Nagelkerke R2
+    model.r2 <- nagelkerke(model)$Pseudo.R.squared.for.model.vs.null[3,]
+    prs.r2 <- model.r2 - null.r2
+    
+    # Calculate AUC
+    model.predict <- predict(model, type = "response")
+    model.auc <- roc(pheno.prs$Trait, model.predict)$auc
+    prs.auc <- model.auc - null.auc
+    
+    # Extract coefficient info for PRS
+    prs.coef <- summary(model)$coefficients["SCORE",]
+    prs.beta <- as.numeric(prs.coef[1])
+    prs.se <- as.numeric(prs.coef[2])
+    prs.p <- as.numeric(prs.coef[4])
+    
+    
+    # Store results including clump value
+    prs.result <- rbind(prs.result, data.frame(
+      Clump_Threshold = clump,
+      P_Threshold = i, 
+      R2 = prs.r2, 
+      P = prs.p, 
+      BETA = prs.beta,
+      SE = prs.se,
+      AUC = prs.auc
+    ))
+  }
+}
+# Best result is:
+prs.result[which.max(prs.result$R2),] %>% gt() %>% gt_theme_nytimes()
+PT <- prs.result[which.max(prs.result$R2),1]
+
+```
+\newpage
+
+## Plot results - Nagelkerke's R^2
+```{r}
+
+prs.result$print.p <- round(prs.result$P, digits = 3)
+prs.result$print.p[!is.na(prs.result$print.p) &
+                    prs.result$print.p == 0] <-
+    format(prs.result$P[!is.na(prs.result$print.p) &
+                            prs.result$print.p == 0], digits = 2)
+prs.result$print.p <- sub("e", "*x*10^", prs.result$print.p)
+
+
+# Loop through each Clump value to create individual plots
+for (cl in unique(prs.result$Clump_Threshold)) {
+  data_clump <- prs.result %>% filter(Clump_Threshold == cl)
+  
+  p <- ggplot(data = data_clump, aes(x = factor(P_Threshold, levels = p.threshold), y = R2)) +
+    geom_text(
+      aes(label = paste(print.p)),
+      vjust = -1.5,
+      hjust = 0,
+      angle = 45,
+      cex = 4,
+      parse = TRUE
+    ) +
+    scale_y_continuous(limits = c(0, max(data_clump$R2) * 1.25)) +
+    xlab(expression(italic(P) - value ~ threshold ~ (italic(P)[T]))) +
+    ylab(expression(paste("PRS model fit:  ", R ^ 2))) +
+    geom_bar(aes(fill = -log10(P)), stat = "identity") +
+    scale_fill_gradient2(
+      low = "dodgerblue",
+      high = "firebrick",
+      mid = "dodgerblue",
+      midpoint = 1e-4,
+      name = bquote(atop(-log[10] ~ model, italic(P) - value),)
+    ) +
+    theme_classic() + 
+    theme(
+      axis.title = element_text(face = "bold", size = 18),
+      axis.text = element_text(size = 14),
+      legend.title = element_text(face = "bold", size = 18),
+      legend.text = element_text(size = 14),
+      axis.text.x = element_text(angle = 45, hjust = 1)
+    ) +
+    ggtitle(paste("Clump =", cl, "kb"))
+  
+  print(p)  # Display plot
+}
+```
+\newpage
+
+## Plot results - AUC
+```{r}
+
+prs.result$print.p <- round(prs.result$P, digits = 3)
+prs.result$print.p[!is.na(prs.result$print.p) &
+                    prs.result$print.p == 0] <-
+    format(prs.result$P[!is.na(prs.result$print.p) &
+                            prs.result$print.p == 0], digits = 2)
+prs.result$print.p <- sub("e", "*x*10^", prs.result$print.p)
+
+# Loop through each Clump value to create individual plots
+for (cl in unique(prs.result$Clump_Threshold)) {
+  data_clump <- prs.result %>% filter(Clump_Threshold == cl)
+  
+  p <- ggplot(data = data_clump, aes(x = factor(P_Threshold, levels = p.threshold), y = AUC)) +
+    geom_text(
+      aes(label = paste(print.p)),
+      vjust = -1.5,
+      hjust = 0,
+      angle = 45,
+      cex = 4,
+      parse = TRUE
+    ) +
+    scale_y_continuous(limits = c(0, max(data_clump$AUC) * 1.25)) +
+    xlab(expression(italic(P) - value ~ threshold ~ (italic(P)[T]))) +
+    ylab(expression(paste("PRS model fit:  ", AUC))) +
+    geom_bar(aes(fill = -log10(P)), stat = "identity") +
+    scale_fill_gradient2(
+      low = "dodgerblue",
+      high = "firebrick",
+      mid = "dodgerblue",
+      midpoint = 1e-4,
+      name = bquote(atop(-log[10] ~ model, italic(P) - value),)
+    ) +
+    theme_classic() + 
+    theme(
+      axis.title = element_text(face = "bold", size = 18),
+      axis.text = element_text(size = 14),
+      legend.title = element_text(face = "bold", size = 18),
+      legend.text = element_text(size = 14),
+      axis.text.x = element_text(angle = 45, hjust = 1)
+    ) +
+    ggtitle(paste("Clump =", cl, "kb"))
+  
+  print(p)  # Display plot
+}
+```
+\newpage
+
+# Testing of AoU Summary Stats - How much additional diagnostic accuracy does PGS supply?
+## Create null models for p-thresholds
+```{r}
+p.threshold <- c("1e-8","1e-6","1e-4","0.01","0.05","0.1","0.5","1")
+clump_values <- c("250", "500")
+
+
+# Sort Pheno file
+phenotype <- sf_nsf %>% subset(select = c(IID, pheno))
+colnames(phenotype) <- c("IID", "Trait") 
+
+# Sort Covariate file
+covariates <- sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch))
+
+# Merge phenotype and covariates
+pheno <- merge(phenotype, covariates, by="IID")
+
+# Null model: covariates only (logistic regression)
+null.model <- glm(Trait ~ .,
+                  data = pheno,
+                  family = "binomial")
+
+# Calculate R2 of the null model 
+null.r2 <- nagelkerke(null.model)$Pseudo.R.squared.for.model.vs.null[3,]
+prs.result <- NULL
+prs.result <- data.frame()
+
+# Calculate AUC of the null model
+null.predict <- predict(null.model, type = "response")
+null.auc <- roc(pheno$Trait, null.predict)$auc
+
+# Iterate over p-thresholds + clump values   
+for (clump in clump_values) {
+  for (i in p.threshold) {
+    
+    # Load PRS file for the given clump and p-value threshold
+    prs <- data.table::fread(
+      paste0(
+        "AoU_score_",
+        clump,
+        "kb.",
+        i,
+        ".profile"
+      )
+    ) %>% as_tibble() %>% subset(select = c(IID, SCORE))
+    
+    # Merge the PRS scores with the phenotype data
+    pheno.prs <- merge(pheno, prs, by = "IID")
+    pheno.prs <- pheno.prs %>% subset(select = -IID)
+    
+    # Fit logistic regression model
+    model <- glm(Trait ~ ., 
+                 data = pheno.prs,
+                 family = "binomial")
+    
+    # Calculate Nagelkerke R2
+    model.r2 <- nagelkerke(model)$Pseudo.R.squared.for.model.vs.null[3,]
+    prs.r2 <- model.r2 - null.r2
+    
+    # Calculate AUC
+    model.predict <- predict(model, type = "response")
+    model.auc <- roc(pheno.prs$Trait, model.predict)$auc
+    prs.auc <- model.auc - null.auc
+    
+    # Extract coefficient info for PRS
+    prs.coef <- summary(model)$coefficients["SCORE",]
+    prs.beta <- as.numeric(prs.coef[1])
+    prs.se <- as.numeric(prs.coef[2])
+    prs.p <- as.numeric(prs.coef[4])
+    
+    
+    # Store results including clump value
+    prs.result <- rbind(prs.result, data.frame(
+      Clump_Threshold = clump,
+      P_Threshold = i, 
+      R2 = prs.r2, 
+      P = prs.p, 
+      BETA = prs.beta,
+      SE = prs.se,
+      AUC = prs.auc
+    ))
+  }
+}
+# Best result is:
+prs.result[which.max(prs.result$R2),] %>% gt() %>% gt_theme_nytimes()
+PT <- prs.result[which.max(prs.result$R2),1]
+# Aggregate grid for the UK Biobank side of the KSD vs no-KSD comparison figure
+write.csv(prs.result, "prs_ct_results_aou_in_ukb.csv",
+          row.names = FALSE)
+
+```
+\newpage
+
+## Plot results - Nagelkerke's R^2
+```{r}
+
+prs.result$print.p <- round(prs.result$P, digits = 3)
+prs.result$print.p[!is.na(prs.result$print.p) &
+                    prs.result$print.p == 0] <-
+    format(prs.result$P[!is.na(prs.result$print.p) &
+                            prs.result$print.p == 0], digits = 2)
+prs.result$print.p <- sub("e", "*x*10^", prs.result$print.p)
+
+
+# Loop through each Clump value to create individual plots
+for (cl in unique(prs.result$Clump_Threshold)) {
+  data_clump <- prs.result %>% filter(Clump_Threshold == cl)
+  
+  p <- ggplot(data = data_clump, aes(x = factor(P_Threshold, levels = p.threshold), y = R2)) +
+    geom_text(
+      aes(label = paste(print.p)),
+      vjust = -1.5,
+      hjust = 0,
+      angle = 45,
+      cex = 4,
+      parse = TRUE
+    ) +
+    scale_y_continuous(limits = c(0, max(data_clump$R2) * 1.25)) +
+    xlab(expression(italic(P) - value ~ threshold ~ (italic(P)[T]))) +
+    ylab(expression(paste("PRS model fit:  ", R ^ 2))) +
+    geom_bar(aes(fill = -log10(P)), stat = "identity") +
+    scale_fill_gradient2(
+      low = "dodgerblue",
+      high = "firebrick",
+      mid = "dodgerblue",
+      midpoint = 1e-4,
+      name = bquote(atop(-log[10] ~ model, italic(P) - value),)
+    ) +
+    theme_classic() + 
+    theme(
+      axis.title = element_text(face = "bold", size = 18),
+      axis.text = element_text(size = 14),
+      legend.title = element_text(face = "bold", size = 18),
+      legend.text = element_text(size = 14),
+      axis.text.x = element_text(angle = 45, hjust = 1)
+    ) +
+    ggtitle(paste("Clump =", cl, "kb"))
+  
+  print(p)  # Display plot
+}
+```
+\newpage
+
+## Plot results - AUC
+```{r}
+
+prs.result$print.p <- round(prs.result$P, digits = 3)
+prs.result$print.p[!is.na(prs.result$print.p) &
+                    prs.result$print.p == 0] <-
+    format(prs.result$P[!is.na(prs.result$print.p) &
+                            prs.result$print.p == 0], digits = 2)
+prs.result$print.p <- sub("e", "*x*10^", prs.result$print.p)
+
+# Loop through each Clump value to create individual plots
+for (cl in unique(prs.result$Clump_Threshold)) {
+  data_clump <- prs.result %>% filter(Clump_Threshold == cl)
+  
+  p <- ggplot(data = data_clump, aes(x = factor(P_Threshold, levels = p.threshold), y = AUC)) +
+    geom_text(
+      aes(label = paste(print.p)),
+      vjust = -1.5,
+      hjust = 0,
+      angle = 45,
+      cex = 4,
+      parse = TRUE
+    ) +
+    scale_y_continuous(limits = c(0, max(data_clump$AUC) * 1.25)) +
+    xlab(expression(italic(P) - value ~ threshold ~ (italic(P)[T]))) +
+    ylab(expression(paste("PRS model fit:  ", AUC))) +
+    geom_bar(aes(fill = -log10(P)), stat = "identity") +
+    scale_fill_gradient2(
+      low = "dodgerblue",
+      high = "firebrick",
+      mid = "dodgerblue",
+      midpoint = 1e-4,
+      name = bquote(atop(-log[10] ~ model, italic(P) - value),)
+    ) +
+    theme_classic() + 
+    theme(
+      axis.title = element_text(face = "bold", size = 18),
+      axis.text = element_text(size = 14),
+      legend.title = element_text(face = "bold", size = 18),
+      legend.text = element_text(size = 14),
+      axis.text.x = element_text(angle = 45, hjust = 1)
+    ) +
+    ggtitle(paste("Clump =", cl, "kb"))
+  
+  print(p)  # Display plot
+}
+```
+\newpage
+
+# Sub-analysis: AoU European-only summary statistics
+Repeats the grid above with weights from the All of Us European-ancestry occurrence GWAS (GRCh38),
+with the same clumping (r² 0.1, 250 / 500 kb), thresholds, covariates and model. The preparation chunk
+writes the PLINK inputs to the working directory; `01_ct_plink.sh aou_eur` scores UK Biobank on the RAP; the
+grid chunks run once the `AoU_EUR_score_*` profiles are in the working directory.
+
+## Prepare the AoU EUR weights
+```{r aou-eur-prep}
+# All of Us European GWAS, one file per chromosome
+aou_eur_ss  <- sprintf("chr%d_eur.KSD.glm.logistic.hybrid.gz", 1:22)
+aou_eur_prs <- "aou_v9_eur_ksd_for_prs.txt"
+eur_p.threshold <- c("1e-8","1e-6","1e-4","0.01","0.05","0.1","0.5","1")
+eur_clumps      <- c("250", "500")
+eur_profiles <- sprintf("AoU_EUR_score_%skb.%s.profile",
+                        rep(eur_clumps, each = length(eur_p.threshold)), eur_p.threshold)
+have_eur <- all(file.exists(eur_profiles))
+
+if (!file.exists(aou_eur_prs) && all(file.exists(aou_eur_ss))) {
+  # A1 is the effect allele (REF in some rows, ALT in others); OMITTED is the other
+  # allele. BETA is already log-odds. hide-covar was used, so every row is TEST == ADD.
+  ss <- data.table::rbindlist(lapply(aou_eur_ss, data.table::fread,
+                                     select = c("#CHROM", "POS", "ID", "A1", "OMITTED", "TEST",
+                                                "BETA", "P", "ERRCODE")))
+  ss <- ss[TEST == "ADD" & ERRCODE %in% c(".", "") & is.finite(BETA) & P > 0 & P <= 1]
+  ss <- ss[!duplicated(ID) & !duplicated(ID, fromLast = TRUE)]
+  data.table::fwrite(ss[, .(SNP = ID, A1, A2 = OMITTED, BETA, P, CHR = `#CHROM`, BP = POS)],
+                     aou_eur_prs, sep = " ")
+  data.table::fwrite(ss[, .(ID, P)], sub("for_prs.txt$", "SNP.pvalue", aou_eur_prs),
+                     sep = " ", col.names = FALSE)
+  writeLines(sprintf("%s 0 %s", eur_p.threshold, eur_p.threshold),
+             "aou_v9_eur_range_list")
+  rm(ss); invisible(gc())
+}
+cat("weights file:", if (file.exists(aou_eur_prs)) aou_eur_prs else "NOT WRITTEN (source GWAS missing)", "\n")
+cat("UKB profiles present:", sum(file.exists(eur_profiles)), "of", length(eur_profiles), "\n")
+```
+
+## Score UK Biobank on the RAP
+`01_ct_plink.sh aou_eur`, against the genome-wide bfile used for `AoU_score_*`. The `SNP` column is
+`chrN:pos:REF:ALT` on GRCh38 and must match the bfile's variant IDs.
+
+## Create null models for p-thresholds
+```{r aou-eur-grid, eval = have_eur}
+# Same phenotype, covariates and null model as the AoU section
+phenotype  <- sf_nsf %>% subset(select = c(IID, pheno))
+colnames(phenotype) <- c("IID", "Trait")
+covariates <- sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch))
+pheno      <- merge(phenotype, covariates, by = "IID")
+null.model <- glm(Trait ~ ., data = pheno %>% subset(select = -IID), family = "binomial")
+null.r2    <- nagelkerke(null.model)$Pseudo.R.squared.for.model.vs.null[3, ]
+null.auc   <- roc(null.model$y, null.model$fitted.values, quiet = TRUE)$auc
+
+prs.result.eur <- data.frame()
+for (clump in eur_clumps) {
+  for (i in eur_p.threshold) {
+    prs <- data.table::fread(sprintf("AoU_EUR_score_%skb.%s.profile",
+                                     clump, i)) %>% as_tibble() %>% subset(select = c(IID, SCORE))
+    pheno.prs <- merge(pheno, prs, by = "IID") %>% subset(select = -IID)
+    model     <- glm(Trait ~ ., data = pheno.prs, family = "binomial")
+    model.r2  <- nagelkerke(model)$Pseudo.R.squared.for.model.vs.null[3, ]
+    model.auc <- roc(model$y, model$fitted.values, quiet = TRUE)$auc
+    prs.coef  <- summary(model)$coefficients["SCORE", ]
+    prs.result.eur <- rbind(prs.result.eur, data.frame(
+      Clump_Threshold = clump, P_Threshold = i,
+      R2 = model.r2 - null.r2, P = as.numeric(prs.coef[4]),
+      BETA = as.numeric(prs.coef[1]), SE = as.numeric(prs.coef[2]),
+      AUC = as.numeric(model.auc - null.auc)))
+  }
+}
+# Best result is:
+prs.result.eur[which.max(prs.result.eur$R2), ] %>% gt() %>% gt_theme_nytimes()
+write.csv(prs.result.eur, "prs_ct_results_aou_eur_in_ukb.csv",
+          row.names = FALSE)
+```
+\newpage
+
+## Plot results - Nagelkerke's R^2 and AUC
+```{r aou-eur-plots, eval = have_eur}
+prs.result.eur$print.p <- round(prs.result.eur$P, digits = 3)
+sm <- !is.na(prs.result.eur$print.p) & prs.result.eur$print.p == 0
+prs.result.eur$print.p[sm] <- format(prs.result.eur$P[sm], digits = 2)
+prs.result.eur$print.p <- sub("e", "*x*10^", prs.result.eur$print.p)
+
+eur_metrics <- list(R2  = expression(paste("PRS model fit:  ", R ^ 2)),
+                    AUC = expression(paste("PRS model fit:  ", Delta, "AUC")))
+for (m in names(eur_metrics)) for (cl in eur_clumps) {
+  data_clump <- prs.result.eur %>% filter(Clump_Threshold == cl)
+  lo <- min(0, min(data_clump[[m]]) * 1.25); hi <- max(0, max(data_clump[[m]])) * 1.25
+  p <- ggplot(data = data_clump, aes(x = factor(P_Threshold, levels = eur_p.threshold), y = .data[[m]])) +
+    geom_text(aes(label = paste(print.p)), vjust = -1.5, hjust = 0, angle = 45, cex = 4, parse = TRUE) +
+    scale_y_continuous(limits = c(lo, hi)) +
+    xlab(expression(italic(P) - value ~ threshold ~ (italic(P)[T]))) +
+    ylab(eur_metrics[[m]]) +
+    geom_bar(aes(fill = -log10(P)), stat = "identity") +
+    scale_fill_gradient2(low = "dodgerblue", high = "firebrick", mid = "dodgerblue", midpoint = 1e-4,
+                         name = bquote(atop(-log[10] ~ model, italic(P) - value),)) +
+    theme_classic() +
+    theme(axis.title = element_text(face = "bold", size = 18), axis.text = element_text(size = 14),
+          legend.title = element_text(face = "bold", size = 18), legend.text = element_text(size = 14),
+          axis.text.x = element_text(angle = 45, hjust = 1)) +
+    ggtitle(paste("Clump =", cl, "kb"))
+  print(p)
+  ggsave(sprintf("PRS_plot_aou_eur_%s_clump_%skb.png",
+                 tolower(m), cl), plot = p, width = 8, height = 6)
+}
+```
+\newpage
+
+## AoU all-ancestry vs AoU EUR weights
+```{r aou-eur-compare, eval = have_eur, fig.width = 10, fig.height = 6}
+# prs.result still holds the AoU (all-ancestry) grid from the section above
+cmp <- bind_rows(prs.result %>% mutate(Weights = "AoU all ancestries"),
+                 prs.result.eur %>% mutate(Weights = "AoU European only")) %>%
+  mutate(P_Threshold = factor(P_Threshold, levels = eur_p.threshold),
+         Clump = paste("Clump =", Clump_Threshold, "kb")) %>%
+  select(Weights, Clump, P_Threshold, R2, AUC, P)
+cmp %>% tidyr::pivot_longer(c(R2, AUC), names_to = "metric") %>%
+  mutate(metric = factor(metric, c("R2", "AUC"), c("Nagelkerke~R^2", "Delta*AUC"))) %>%
+  ggplot(aes(P_Threshold, value, fill = Weights)) +
+  geom_col(position = position_dodge(0.8), width = 0.75) +
+  geom_hline(yintercept = 0, linewidth = 0.3) +
+  facet_grid(metric ~ Clump, scales = "free_y", labeller = labeller(metric = label_parsed)) +
+  scale_fill_manual(values = c("AoU all ancestries" = "grey60", "AoU European only" = "firebrick")) +
+  labs(x = expression(italic(P) - value ~ threshold ~ (italic(P)[T])), y = NULL, fill = NULL) +
+  theme_classic() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom",
+        strip.background = element_blank(), strip.text = element_text(face = "bold"))
+cmp %>% group_by(Weights) %>% slice_max(R2, n = 1) %>% ungroup() %>%
+  mutate(across(c(R2, AUC), ~ signif(.x, 3)), P = signif(P, 3)) %>% gt() %>% gt_theme_nytimes()
+```
+\newpage
+
+
+# Sub-analysis: UK Biobank European weights in UK Biobank (in-sample)
+Weights from the UK Biobank European WGS occurrence GWAS, scored in UK Biobank. This is **in-sample**
+(the GWAS was estimated on these participants) and is flagged as such. The same profiles feed the
+recurrence tuning below (source "UKB EUR"). Scoring: `01_ct_plink.sh ukb_eur` on the RAP; the grid runs
+once the `UKB_EUR_score_*` profiles are in the working directory.
+
+```{r ukb-eur-prep}
+ukb_eur_ss  <- "plink_wgs_ksd_no_ksd_gwas_add.txt.gz"
+ukb_eur_prs <- "ukb_eur_ksd_for_prs.txt"
+ukb_eur_profiles <- sprintf("UKB_EUR_score_%skb.%s.profile",
+                            rep(eur_clumps, each = length(eur_p.threshold)), eur_p.threshold)
+have_ukbeur <- all(file.exists(ukb_eur_profiles))
+if (!file.exists(ukb_eur_prs) && file.exists(ukb_eur_ss)) {
+  # plink2 --glm, ADD rows only: A1 = effect allele, OMITTED = the other, OR -> log-odds.
+  ss <- data.table::fread(ukb_eur_ss)
+  names(ss) <- make.names(sub("^#", "X.", names(ss)))
+  ss <- ss[TEST == "ADD" & ERRCODE %in% c(".", "") & is.finite(OR) & OR > 0 & P > 0 & P <= 1]
+  ss <- ss[!duplicated(ID) & !duplicated(ID, fromLast = TRUE)]
+  data.table::fwrite(ss[, .(SNP = ID, A1, A2 = OMITTED, BETA = log(OR), P, CHR = X.CHROM, BP = POS)],
+                     ukb_eur_prs, sep = " ")
+  data.table::fwrite(ss[, .(ID, P)], sub("for_prs.txt$", "SNP.pvalue", ukb_eur_prs), sep = " ", col.names = FALSE)
+  writeLines(sprintf("%s 0 %s", eur_p.threshold, eur_p.threshold),
+             "ukb_eur_range_list")
+  rm(ss); invisible(gc())
+}
+cat("weights file:", if (file.exists(ukb_eur_prs)) ukb_eur_prs else "NOT WRITTEN (source GWAS missing)", "\n")
+cat("UKB EUR profiles present:", sum(file.exists(ukb_eur_profiles)), "of", length(ukb_eur_profiles), "\n")
+```
+
+```{r ukb-eur-grid, eval = have_ukbeur}
+phenotype  <- sf_nsf %>% subset(select = c(IID, pheno)); colnames(phenotype) <- c("IID", "Trait")
+covariates <- sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch))
+pheno      <- merge(phenotype, covariates, by = "IID")
+prs.result.ukbeur <- data.frame()
+for (clump in eur_clumps) for (i in eur_p.threshold) {
+  prs <- data.table::fread(sprintf("UKB_EUR_score_%skb.%s.profile",
+                                   clump, i)) %>% as_tibble() %>% subset(select = c(IID, SCORE))
+  pheno.prs <- merge(pheno, prs, by = "IID") %>% subset(select = -IID)
+  model <- glm(Trait ~ ., data = pheno.prs, family = "binomial")
+  null  <- glm(Trait ~ . - SCORE, data = model$model, family = "binomial")    # same rows
+  cf    <- summary(model)$coefficients["SCORE", ]
+  prs.result.ukbeur <- rbind(prs.result.ukbeur, data.frame(
+    Clump_Threshold = clump, P_Threshold = i, in_sample = TRUE,
+    R2  = nagelkerke(model)$Pseudo.R.squared.for.model.vs.null[3, ] -
+          nagelkerke(null)$Pseudo.R.squared.for.model.vs.null[3, ],
+    AUC = as.numeric(roc(model$y, model$fitted.values, quiet = TRUE)$auc -
+                     roc(null$y, null$fitted.values, quiet = TRUE)$auc),
+    P = as.numeric(cf[4]), BETA = as.numeric(cf[1]), SE = as.numeric(cf[2])))
+}
+prs.result.ukbeur[which.max(prs.result.ukbeur$AUC), ] %>% gt() %>% gt_theme_nytimes()
+write.csv(prs.result.ukbeur, "prs_ct_results_ukb_eur_in_ukb.csv",
+          row.names = FALSE)
+```
+\newpage
+
+# All C+T occurrence results in UK Biobank, with 95% CIs (for the PRS summary forest plot)
+Every UK Biobank C+T score set in the working directory, refitted through one model (KSD vs no KSD; covariates
+age, sex and genetic PCs 1–10; PRS as a z-score; null and PRS models on the same people). ΔAUC has a 95%
+CI from the paired DeLong test. Output: `prs_ct_occurrence_all_ukb.csv`, from which the best combination
+per source is taken; the CIs do not account for that selection.
+
+| source | weights | in-sample in UK Biobank? |
+|---|---|---|
+| `aou_trans` | All of Us occurrence GWAS, all ancestries (`AoU_score_*`) | no |
+| `aou_v9_eur` | All of Us v9 occurrence GWAS, European (`AoU_EUR_score_*`) | no |
+| `ukb_eur` | UK Biobank European occurrence GWAS (`UKB_EUR_score_*`) | **yes** |
+| `ukb_ksd` | UKB + BioBank Japan + FinnGen meta-analysis (`MA_score.*`) | **yes** (includes UK Biobank) |
+
+```{r ct-occurrence-all-ukb}
+# Every MA_score* file (UKB + BBJ + FinnGen meta-analysis) is sign-inverted (higher score = lower
+# KSD risk in UK Biobank); it is negated on reading so that a higher score means higher risk throughout.
+MA_SIGN <- c(ukb_ksd = -1, MA = -1, aou_trans = 1, aou_v9_eur = 1, ukb_eur = 1,
+             AoU = 1, `AoU EUR` = 1, `UKB EUR` = 1)
+OCC_P <- c("1e-8", "1e-6", "1e-4", "0.01", "0.05", "0.1", "0.5", "1")
+.occ_grid <- function(source, pat, in_sample) expand.grid(clump = c("250", "500"), p = OCC_P,
+                                                          stringsAsFactors = FALSE) %>%
+  dplyr::mutate(source = source, in_sample = in_sample, file = sprintf(pat, clump, p))
+occ_files <- dplyr::bind_rows(
+  .occ_grid("aou_trans",  "AoU_score_%skb.%s.profile",     "FALSE"),
+  .occ_grid("aou_v9_eur", "AoU_EUR_score_%skb.%s.profile", "FALSE"),
+  .occ_grid("ukb_eur",    "UKB_EUR_score_%skb.%s.profile", "TRUE"),
+  # the meta-analysis series has no clump window in its file names (250 kb)
+  data.frame(file = list.files(".", pattern = "^MA_score\\.[^_]+\\.profile$")) %>%
+    dplyr::mutate(source = "ukb_ksd", in_sample = "TRUE", clump = "250",
+                  p = sub("^MA_score\\.(.*)\\.profile$", "\\1", file))) %>%
+  dplyr::filter(file.exists(file))
+cat("score files:", nrow(occ_files), "|", paste(unique(occ_files$source), collapse = ", "), "\n")
+
+# Nagelkerke R2 from log-likelihoods (rcompanion::nagelkerke refits via update(), which
+# cannot see data created inside a function)
+.nag_ll <- function(fit) { y <- fit$y; n <- length(y); p0 <- mean(y)
+  ll0 <- sum(y * log(p0) + (1 - y) * log(1 - p0)); ll1 <- as.numeric(logLik(fit))
+  (1 - exp(2 * (ll0 - ll1) / n)) / (1 - exp(2 * ll0 / n)) }
+occ_base <- merge(sf_nsf %>% subset(select = c(IID, pheno)) %>% dplyr::rename(Trait = pheno),
+                  sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch)),
+                  by = "IID")
+occ_res <- dplyr::bind_rows(lapply(seq_len(nrow(occ_files)), function(i) {
+  f  <- occ_files[i, ]
+  sc <- data.table::fread(f$file) %>% as_tibble() %>%
+    dplyr::transmute(IID = IID, prs = MA_SIGN[[f$source]] * as.numeric(scale(SCORE))) %>% dplyr::distinct(IID, .keep_all = TRUE)
+  d  <- merge(occ_base, sc, by = "IID"); d <- d[stats::complete.cases(d), ]
+  if (!is.finite(sd(d$prs)) || sd(d$prs) == 0) return(NULL)
+  covs <- setdiff(names(d), c("IID", "Trait", "prs"))
+  m0 <- glm(reformulate(covs, "Trait"), data = d, family = "binomial")
+  m1 <- glm(reformulate(c(covs, "prs"), "Trait"), data = d, family = "binomial")
+  r0 <- pROC::roc(m0$y, m0$fitted.values, quiet = TRUE, direction = "<")
+  r1 <- pROC::roc(m1$y, m1$fitted.values, quiet = TRUE, direction = "<")
+  rt <- pROC::roc.test(r1, r0, method = "delong", paired = TRUE)
+  dA <- as.numeric(r1$auc) - as.numeric(r0$auc)
+  se <- if (is.finite(rt$statistic) && rt$statistic != 0) abs(dA / as.numeric(rt$statistic)) else NA_real_
+  cf <- summary(m1)$coefficients["prs", ]
+  data.frame(outcome = "occurrence", biobank = "UKB", population = "EUR", source = f$source,
+             in_sample = f$in_sample, method = "C+T", Clump_Threshold = f$clump, P_Threshold = f$p,
+             N = nrow(d), N_cases = sum(d$Trait == 1), N_controls = sum(d$Trait == 0),
+             R2 = .nag_ll(m1) - .nag_ll(m0),
+             AUC = dA, AUC_lo = dA - 1.96 * se, AUC_hi = dA + 1.96 * se,
+             AUC_null = as.numeric(r0$auc), AUC_full = as.numeric(r1$auc), p_delong = rt$p.value,
+             OR_per_SD = exp(cf[1]), OR_lo = exp(cf[1] - 1.96 * cf[2]), OR_hi = exp(cf[1] + 1.96 * cf[2]),
+             P = cf[4], row.names = NULL)
+}))
+write.csv(occ_res, "prs_ct_occurrence_all_ukb.csv", row.names = FALSE)
+occ_res %>% dplyr::group_by(source) %>% dplyr::slice_max(AUC, n = 1) %>% dplyr::ungroup() %>%
+  dplyr::transmute(source, in_sample, best = paste0(Clump_Threshold, " kb, p < ", P_Threshold),
+                   dAUC = sprintf("%.4f (%.4f to %.4f)", AUC, AUC_lo, AUC_hi), p_delong = signif(p_delong, 3)) %>%
+  gt() %>% gt_theme_nytimes()
+cat("wrote", "prs_ct_occurrence_all_ukb.csv", "\n")
+```
+\newpage
+
+# AoU v9 LDpred2-auto weights: KSD vs no KSD in UK Biobank
+Occurrence test of the LDpred2-auto scores from `03_convert_workbench_weights.R` / `04_fit_ldpred2_local.R`
+and `05_score_ldpred2_rap.sh` (`LDpred2_{AoU_EUR,UKB_EUR}_score.sscore`), with the grids' model
+(`KSD ~ covariates (+ PRS z-score)`, both fitted on the same people). Score sets not yet in the working directory
+are skipped.
+
+```{r aou-v9-ldpred2-occurrence}
+ldp_src <- c(EUR = "AoU v9 European",
+             UKB_EUR = "UK Biobank European (in-sample)")
+ldp_occ <- list()
+base_occ <- merge(sf_nsf %>% subset(select = c(IID, pheno)) %>% dplyr::rename(Trait = pheno),
+                  sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch)),
+                  by = "IID")
+for (src in names(ldp_src)) {
+  f <- sprintf("LDpred2_%s_score.%s",
+               if (src == "UKB_EUR") "UKB_EUR" else paste0("AoU_", src), c("sscore", "profile"))
+  f <- f[file.exists(f)][1]
+  if (is.na(f)) { cat(src, ": score file not found -- run the LDpred2 steps (03-05) first\n"); next }
+  sc <- data.table::fread(f) %>% as_tibble()
+  names(sc) <- sub("^#", "", names(sc))
+  col <- intersect(c("SCORE1_SUM", "SCORESUM"), names(sc))[1]
+  sc <- sc %>% dplyr::transmute(IID = IID, prs = as.numeric(scale(.data[[col]]))) %>% dplyr::distinct(IID, .keep_all = TRUE)
+  d  <- merge(base_occ, sc, by = "IID"); d <- d[stats::complete.cases(d), ]
+  covs <- setdiff(names(d), c("IID", "Trait", "prs"))
+  m0 <- glm(reformulate(covs, "Trait"), data = d, family = "binomial")
+  m1 <- glm(reformulate(c(covs, "prs"), "Trait"), data = d, family = "binomial")
+  r0 <- pROC::roc(m0$y, m0$fitted.values, quiet = TRUE, direction = "<")
+  r1 <- pROC::roc(m1$y, m1$fitted.values, quiet = TRUE, direction = "<")
+  cf <- summary(m1)$coefficients["prs", ]
+  ldp_occ[[src]] <- data.frame(
+    Weights = ldp_src[[src]], method = "LDpred2-auto", in_sample = src == "UKB_EUR",
+    N = nrow(d), cases = sum(d$Trait == 1),
+    R2 = nagelkerke(m1)$Pseudo.R.squared.for.model.vs.null[3, ] -
+         nagelkerke(m0)$Pseudo.R.squared.for.model.vs.null[3, ],
+    AUC = as.numeric(r1$auc) - as.numeric(r0$auc), AUC_full = as.numeric(r1$auc),
+    p_delong = pROC::roc.test(r1, r0, method = "delong", paired = TRUE)$p.value,
+    OR_per_SD = exp(cf[1]), OR_lo = exp(cf[1] - 1.96 * cf[2]), OR_hi = exp(cf[1] + 1.96 * cf[2]),
+    P = cf[4], row.names = NULL)
+}
+if (length(ldp_occ)) {
+  ldp_occ <- dplyr::bind_rows(ldp_occ)
+  write.csv(ldp_occ, "prs_ldpred2_occurrence_aou_in_ukb.csv",
+            row.names = FALSE)
+  ldp_occ %>% dplyr::mutate(OR = sprintf("%.3f (%.3f-%.3f)", OR_per_SD, OR_lo, OR_hi),
+                            dplyr::across(c(R2, AUC, AUC_full), ~ signif(.x, 3)),
+                            dplyr::across(c(P, p_delong), ~ signif(.x, 3))) %>%
+    dplyr::select(Weights, N, cases, R2, AUC, AUC_full, p_delong, OR, P) %>% gt() %>% gt_theme_nytimes()
+}
+```
+\newpage
+
+# Occurrence figure: All of Us weights in UK Biobank (Cao et al. 2025 Fig. 4 layout)
+
+UK Biobank counterpart of the All of Us occurrence figure in `09_prs_case_control.ipynb`, using the same function (`prs_occurrence_summary.R`). Only weights external to UK Biobank are used: the AoU trans-ancestry and AoU European GWAS, each as its best C+T score (largest ΔAUC in `ct-occurrence-all-ukb`) and as LDpred2 when its score file exists.
+
+**Panels:**
+- **A:** Nagelkerke pseudo-R² and ROC curves with AUC (DeLong 95% CI), for the covariates-only model and each PRS model.
+- **B:** OR per SD, quintiles against quintile 3, and the top 5% against quintile 3.
+- **D:** Nelson–Aalen cumulative hazard of a first stone, with age as the time scale, for the bottom 20%, middle 60% and top 20% of the PRS with the highest AUC.
+  - **Cases** enter at their age at the first N20 or N22 report ("Date N20/N22 first reported" in `diet_data_updated__participant.csv` minus the date of birth, taken as the 15th of the birth month). UK Biobank placeholder dates (before 1910 or after 2030) are treated as missing.
+  - **Controls** are censored at their age on `UKB_CENSOR`, the end of first-occurrence follow-up in this extract. Deaths are not removed.
+
+**Outputs** (in the working directory): `prs_occurrence_{metrics,roc,or,cumhaz,hyperparameters}_ukb.csv`, `prs_occurrence_fig_eur_ukb.pdf`.
+
+```{r occurrence-figure-ukb, fig.width=12, fig.height=9}
+source("prs_occurrence_summary.R")
+UKB_CENSOR <- as.Date("2020-12-31")   # end of first-occurrence follow-up in this extract
+dp <- read.csv("diet_data_updated__participant.csv",
+               check.names = FALSE, na.strings = c("", " ", "NA"))
+.col <- function(pat) { x <- grep(pat, names(dp), value = TRUE); if (!length(x)) stop("no column matching ", pat); x[1] }
+.d   <- function(x) { x <- suppressWarnings(as.Date(x)); x[!is.na(x) & (x < as.Date("1910-01-01") | x > as.Date("2030-01-01"))] <- NA; x }
+.mon <- function(m) { k <- suppressWarnings(as.integer(m)); ifelse(is.na(k), match(as.character(m), month.name), k) }
+dts <- data.frame(IID = as.character(dp[["Participant ID"]]),
+                  dob = as.Date(sprintf("%d-%02d-15", as.integer(dp[[.col("^Year of birth")]]), .mon(dp[[.col("^Month of birth")]]))),
+                  first = pmin(.d(dp[[.col("^Date N20 first reported")]]), .d(dp[[.col("^Date N22 first reported")]]), na.rm = TRUE))
+rm(dp)
+
+# the best C+T combination per AoU source (largest delta AUC), and the LDpred2 score files
+best_occ <- occ_res %>% dplyr::filter(source %in% c("aou_trans", "aou_v9_eur")) %>%
+  dplyr::group_by(source) %>% dplyr::slice_max(AUC, n = 1, with_ties = FALSE) %>% dplyr::ungroup()
+.rd_score <- function(f, col_pref = c("SCORE", "SCORE1_SUM", "SCORESUM")) {
+  sc <- data.table::fread(f) %>% as_tibble(); names(sc) <- sub("^#", "", names(sc))
+  col <- intersect(col_pref, names(sc))[1]
+  sc %>% dplyr::transmute(IID = as.character(IID), v = as.numeric(.data[[col]])) %>% dplyr::distinct(IID, .keep_all = TRUE)
+}
+SC <- list(); MODELS <- character(0); hyp_occ <- list()
+for (i in seq_len(nrow(best_occ))) {
+  b <- best_occ[i, ]
+  f <- sprintf(if (b$source == "aou_trans") "AoU_score_%skb.%s.profile" else "AoU_EUR_score_%skb.%s.profile",
+               b$Clump_Threshold, b$P_Threshold)
+  if (!file.exists(f)) next
+  nm <- if (b$source == "aou_trans") "AoU trans-ancestry C+T" else "AoU EUR C+T"
+  col <- paste0("s", length(SC) + 1); SC[[col]] <- .rd_score(f); MODELS[nm] <- col
+  hyp_occ[[length(hyp_occ) + 1]] <- data.frame(source = b$source, clump_kb = b$Clump_Threshold, p_threshold = b$P_Threshold)
+}
+LDP_F <- c(`AoU EUR LDpred2` = "LDpred2_AoU_EUR_score")
+for (nm in names(LDP_F)) {
+  f <- paste0(LDP_F[[nm]], c(".sscore", ".profile")); f <- f[file.exists(f)][1]
+  if (is.na(f)) next
+  col <- paste0("s", length(SC) + 1); SC[[col]] <- .rd_score(f, c("SCORE1_SUM", "SCORESUM", "SCORE")); MODELS[nm] <- col
+}
+stopifnot(length(MODELS) > 0)
+d_occ <- merge(sf_nsf %>% subset(select = c(IID, pheno)) %>% dplyr::rename(Trait = pheno),
+               sf_nsf %>% subset(select = -c(FID, pheno, missingness, genotype_measurement_batch)), by = "IID") %>%
+  dplyr::mutate(IID = as.character(IID), anc = "EUR")
+COV_OCC <- setdiff(names(d_occ), c("IID", "Trait", "anc"))
+for (col in names(SC)) d_occ <- dplyr::left_join(d_occ, dplyr::rename(SC[[col]], !!col := v), by = "IID")
+d_occ <- dplyr::left_join(d_occ, dts, by = "IID") %>%
+  dplyr::mutate(evt = ifelse(Trait == 0, 0L, ifelse(!is.na(first), 1L, NA_integer_)),
+                age_evt = ifelse(Trait == 0, as.numeric(UKB_CENSOR - dob), as.numeric(first - dob)) / 365.25)
+cat(sprintf("UKB occurrence: %s cases (%s with a first-report date) | %s controls | models: %s\n",
+            format(sum(d_occ$Trait == 1), big.mark = ","), format(sum(d_occ$evt == 1, na.rm = TRUE), big.mark = ","),
+            format(sum(d_occ$Trait == 0), big.mark = ","), paste(names(MODELS), collapse = ", ")))
+r_occ <- prs_occurrence_summary(d_occ, COV_OCC, MODELS, anc_adjust = FALSE)
+id <- data.frame(target = "UKB EUR", version = "without")
+write.csv(cbind(id, r_occ$metrics), "prs_occurrence_metrics_ukb.csv", row.names = FALSE)
+write.csv(cbind(id, r_occ$roc), "prs_occurrence_roc_ukb.csv", row.names = FALSE)
+write.csv(cbind(id, r_occ$ors), "prs_occurrence_or_ukb.csv", row.names = FALSE)
+if (NROW(r_occ$cum)) write.csv(cbind(id, r_occ$cum), "prs_occurrence_cumhaz_ukb.csv", row.names = FALSE)
+write.csv(dplyr::bind_rows(hyp_occ), "prs_occurrence_hyperparameters_ukb.csv", row.names = FALSE)
+fig_occ <- prs_occurrence_figure(r_occ)
+ggsave("prs_occurrence_fig_eur_ukb.pdf", fig_occ, width = 12, height = 9)
+print(fig_occ)
+```
+\newpage
+
+
+# Final PRS Diagnostic Accuracy Statistics \
+As Per Wand et al. 2021, Nature \
+\newpage
+
+## Assign Final PGS
+```{r}
+prs <- AoU_500kb_p1 
+```
+\newpage
+
+## Build Logistic Regression with PGS
+### Sort dataset + display table of factors
+```{r}
+prs_sf_nsf <- sf_nsf %>% 
+  left_join(prs, by = c("IID" = "IID")) %>% mutate(
+    pheno = as.factor(pheno)
+  ) %>% subset(select = -c(FID, IID, missingness, genotype_measurement_batch))
+
+prs_sf_nsf %>%
+  as_tibble() %>%
+  slice_head(n = 1) %>%
+  mutate(across(everything(), as.character)) %>%
+  pivot_longer(everything(), names_to = "Variable", values_to = "Value") %>% subset(select = Variable) %>%
+  gt() %>% gt_theme_nytimes()
+```
+\newpage
+
+### Build PRS Model
+```{r}
+prs_model <- glm(pheno ~ ., 
+                 data = prs_sf_nsf, 
+                 family = "binomial")
+
+prs_sf_nsf$predicted <- predict(prs_model, type = "response")
+```
+\newpage
+
+## Density plot - Raw data
+```{r}
+sf_nsf %>% 
+  left_join(prs, by = c("IID" = "IID")) %>% mutate(
+    pheno = as.factor(pheno)
+  ) %>%
+  ggplot(aes(x = PRS, group = pheno, fill = pheno)) + 
+  geom_density(alpha = 0.5) +  
+  theme_pubr()
+```
+\newpage
+
+## ROC Curve for raw PGS + PRS
+```{r}
+prs_sf_nsf_roc <- roc(prs_sf_nsf$pheno,
+                      prs_sf_nsf$PRS)
+
+raw_auc_value <- prs_sf_nsf_roc$auc
+
+# Compute sensitivity CIs
+prs_sf_nsf_ci <- ci.se(prs_sf_nsf_roc, specificities = seq(0, 1, l = 25))
+dat_prs_sf_nsf_ci <- data.frame(
+  x = as.numeric(rownames(prs_sf_nsf_ci)),
+  lower = prs_sf_nsf_ci[, 1],
+  upper = prs_sf_nsf_ci[, 3]
+)
+
+# Plot ROC curve
+prs_sf_nsf_roc_plot <- ggroc(prs_sf_nsf_roc, color = "blue", size = 1) +
+  theme_minimal() +
+  labs(
+    title = "ROC Curve: Polygenic Risk Score (PRS) Model",
+    x = "1 - Specificity (False Positive Rate)",
+    y = "Sensitivity (True Positive Rate)"
+  ) +
+  geom_abline(slope = 1, intercept = 1, linetype = "dashed") +
+  geom_ribbon(
+    data = dat_prs_sf_nsf_ci,
+    aes(x = x, ymin = lower, ymax = upper),
+    fill = "blue",
+    alpha = 0.2,
+    inherit.aes = FALSE
+  )
+
+# AUC and CI
+prs_auc_ci <- ci.auc(prs_sf_nsf_roc)
+auc_data <- tibble(
+  Model = "PRS Model",
+  AUC = round(as.numeric(prs_auc_ci[2]), 2),
+  `95% CI` = paste0(round(prs_auc_ci[1], 2), "-", round(prs_auc_ci[3], 2))
+)
+auc_table <- tableGrob(auc_data)
+
+# Draw plot and overlay AUC table
+grid.draw(ggplotGrob(prs_sf_nsf_roc_plot))
+auc_table_vp <- viewport(x = 0.7, y = 0.25, just = c("right", "bottom"),
+                         height = 0.1, width = 0.25)
+pushViewport(auc_table_vp)
+grid.draw(auc_table)
+popViewport()
+
+```
+\newpage
+
+## Calibration plot
+```{r}
+
+prs_calibration_data <- caret::calibration(pheno ~ predicted, 
+                                    data = prs_sf_nsf, 
+                                    class = "1", 
+                                    cuts = 10)
+
+
+# Calibration plot
+calibration_plot <- ggplot(prs_calibration_data) +
+  geom_line(aes(x = midpoint, y = Percent, group = 1), color = "blue") +
+  geom_point(aes(x = midpoint, y = Percent), color = "blue") +
+  geom_abline(
+    intercept = 0,
+    slope = 1,
+    linetype = "dashed",
+    color = "gray"
+  ) +
+  labs(x = "Predicted Probability", y = "Observed Frequency", title = "Calibration Plot") +
+  theme_minimal()
+
+# Hosmer + Lemeshow Goodness of Fit test
+hl_test_prs <- hoslem.test(x = as.integer(prs_sf_nsf$pheno),
+                           y = prs_sf_nsf$predicted,
+                           g = 10)
+
+hl_test_data <- tibble(
+  Test = "Hosmer + Lemeshow Goodness of Fit",
+  'X-squared' = hl_test_prs$statistic,
+  'Degrees of Freedom' = hl_test_prs$parameter,
+  P = ifelse(hl_test_prs$p.value == 0,
+             "<0.001",
+             hl_test_prs$p.value)
+)
+hl_test_table <- tableGrob(hl_test_data)
+
+# Draw plot and overlay AUC table
+grid.draw(ggplotGrob(calibration_plot))
+hl_test_table_vp <- viewport(x = 0.7, y = 0.25, just = c("right", "bottom"),
+                         height = 0.1, width = 0.25)
+pushViewport(hl_test_table_vp)
+grid.draw(hl_test_table)
+popViewport()
+```
+\newpage
+
+
+## Predictive Ability - Proportion of Stone formers by PRS Decile
+```{r}
+prs_sf_nsf %>%
+  mutate(prs_bins = ntile(PRS, 10)) %>%
+  group_by(prs_bins) %>%
+  summarise(proportion_pheno_1 = mean(pheno == 1) * 100) %>%
+  ggplot(aes(x = factor(prs_bins), y = proportion_pheno_1)) +
+  geom_bar(stat = "identity", fill = "skyblue") +
+  labs(x = "PRS Deciles", y = "Participants with KSD (%)") +
+  theme_minimal()
+```
+\newpage
+
+## Nagelkerke's R^2
+```{r}
+nagelkerke_r2 <- rcompanion::nagelkerke(prs_model)
+nagelkerke_r2$Pseudo.R.squared.for.model.vs.null %>% as_tibble() %>% cbind(Test = c("McFadden", "Cox and Snell (ML) ", "Nagelkerke (Cragg and Uhler)")) %>% select(Test, everything()) %>% gt() %>% gt_theme_nytimes()
+```
+\newpage
+
+# UMOD collapsed genotype: KSD vs no-KSD
+UMOD rare-variant carrier status against KSD vs no KSD in everyone in `pheno_allsf_nsf.txt`. Three
+exposures from `UMOD_collapsed_genotype.csv` (likely pathogenic, high-interest VUS, either): Fisher's
+exact test, logistic regression adjusted for age at recruitment, sex and genetic PCs 1-10, and the same
+with the final PGS added. Output: `umod_ksd_vs_no_ksd_ukb.csv`.
+
+```{r umod-ksd-vs-no-ksd}
+UMOD_GENO_CSV <- "UMOD_collapsed_genotype.csv"
+umod <- read.csv(path.expand(UMOD_GENO_CSV)) %>% as_tibble()
+umod_id <- names(umod)[match(c("iid", "id", "eid", "participant_id"), tolower(names(umod)))]
+umod <- umod %>% dplyr::rename(IID = !!umod_id[!is.na(umod_id)][1]) %>%
+  dplyr::distinct(IID, .keep_all = TRUE) %>%
+  dplyr::mutate(Any_UMOD_carrier = as.integer(LikelyPathogenic_carrier >= 1 |
+                                              VUS_high_interest_carrier >= 1))
+umod_exposures <- c("Likely pathogenic" = "LikelyPathogenic_carrier",
+                    "High-interest VUS" = "VUS_high_interest_carrier",
+                    "Any UMOD carrier"  = "Any_UMOD_carrier")
+
+pcs <- paste0("genetic_principal_components_array_", 1:10)
+umod_ksd <- sf_nsf %>%
+  dplyr::select(IID, pheno, age_at_recruitment, sex, dplyr::all_of(pcs)) %>%
+  dplyr::inner_join(umod, by = "IID")
+if (exists("prs")) umod_ksd <- umod_ksd %>% dplyr::left_join(prs, by = "IID")
+cat(sprintf("KSD vs no-KSD cohort %s | with UMOD genotype %s\n",
+            format(nrow(sf_nsf), big.mark = ","), format(nrow(umod_ksd), big.mark = ",")))
+
+.fmt_p <- function(p) ifelse(is.na(p), "--", ifelse(p >= 0.001, sprintf("%.3f", p), sprintf("%.1e", p)))
+.or_row <- function(m, term) {
+  if (is.null(m) || !term %in% rownames(summary(m)$coefficients)) return(c(NA, NA, NA, NA))
+  co <- summary(m)$coefficients[term, ]
+  c(exp(co[1]), exp(co[1] - 1.96 * co[2]), exp(co[1] + 1.96 * co[2]), co[4])
+}
+.glm <- function(f, d) tryCatch(glm(f, data = d, family = binomial), error = function(e) NULL)
+.wilson <- function(x, n) {
+  if (!n) return(c(NA, NA)); p <- x / n; z <- 1.96
+  c((p + z^2 / (2 * n) - z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2))) / (1 + z^2 / n),
+    (p + z^2 / (2 * n) + z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2))) / (1 + z^2 / n))
+}
+
+umod_ksd_results <- dplyr::bind_rows(lapply(names(umod_exposures), function(lab) {
+  d <- umod_ksd; d$carrier <- as.integer(d[[umod_exposures[[lab]]]] >= 1)
+  tab <- table(factor(d$carrier, 0:1), factor(d$pheno, 0:1))
+  fe  <- fisher.test(tab)
+  covs <- c("carrier", "age_at_recruitment", "sex", pcs)
+  m_adj <- .glm(reformulate(covs, "pheno"), d)
+  m_prs <- if ("PRS" %in% names(d)) .glm(reformulate(c(covs, "PRS"), "pheno"), d) else NULL
+  a <- .or_row(m_adj, "carrier"); b <- .or_row(m_prs, "carrier")
+  tibble(Exposure = lab,
+         `Carriers` = sum(tab[2, ]), `Carriers with KSD` = tab[2, 2],
+         `KSD % carriers` = 100 * tab[2, 2] / sum(tab[2, ]),
+         `KSD % non-carriers` = 100 * tab[1, 2] / sum(tab[1, ]),
+         or_fisher = unname(fe$estimate), lo_fisher = fe$conf.int[1], hi_fisher = fe$conf.int[2],
+         p_fisher = fe$p.value,
+         or_adj = a[1], lo_adj = a[2], hi_adj = a[3], p_adj = a[4],
+         or_prs = b[1], lo_prs = b[2], hi_prs = b[3], p_prs = b[4])
+}))
+write.csv(umod_ksd_results, "umod_ksd_vs_no_ksd_ukb.csv", row.names = FALSE)
+
+.ci <- function(o, l, h) ifelse(is.na(o), "--", sprintf("%.2f (%.2f-%.2f)", o, l, h))
+umod_ksd_results %>%
+  dplyr::transmute(Exposure, Carriers, `Carriers with KSD`,
+                   `KSD % carriers` = sprintf("%.1f", `KSD % carriers`),
+                   `KSD % non-carriers` = sprintf("%.1f", `KSD % non-carriers`),
+                   `OR, Fisher (95% CI)` = .ci(or_fisher, lo_fisher, hi_fisher),
+                   `p, Fisher` = .fmt_p(p_fisher),
+                   `OR, adjusted (95% CI)` = .ci(or_adj, lo_adj, hi_adj),
+                   `p, adjusted` = .fmt_p(p_adj),
+                   `OR, + PGS (95% CI)` = .ci(or_prs, lo_prs, hi_prs),
+                   `p, + PGS` = .fmt_p(p_prs)) %>%
+  gt() %>% gt_theme_nytimes() %>%
+  tab_source_note(paste("Adjusted = age at recruitment, sex and genetic principal components 1-10;",
+                        "+ PGS also adjusts for the final polygenic score. Odds ratios for KSD,",
+                        "carriers vs non-carriers. With few carriers the intervals are wide;",
+                        "Fisher's exact test is the primary result."))
+
+# KSD prevalence by carrier status, with Wilson 95% CIs
+umod_ksd_prev <- dplyr::bind_rows(lapply(names(umod_exposures), function(lab) {
+  d <- umod_ksd; d$carrier <- as.integer(d[[umod_exposures[[lab]]]] >= 1)
+  dplyr::bind_rows(lapply(0:1, function(k) {
+    x <- sum(d$pheno[d$carrier == k] == 1); n <- sum(d$carrier == k); ci <- .wilson(x, n)
+    tibble(Exposure = lab, status = c("Non-carrier", "Carrier")[k + 1],
+           pct = 100 * x / n, lo = 100 * ci[1], hi = 100 * ci[2], n = n)
+  }))
+})) %>%
+  dplyr::mutate(Exposure = factor(Exposure, levels = names(umod_exposures)),
+                status = factor(status, levels = c("Non-carrier", "Carrier")))
+ggplot(umod_ksd_prev, aes(status, pct, colour = status)) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0.15, linewidth = 0.7) +
+  geom_point(size = 3) +
+  facet_wrap(~ Exposure) +
+  scale_colour_manual(values = c(`Non-carrier` = "#9ecae1", Carrier = "#c51b8a"), guide = "none") +
+  labs(x = NULL, y = "Participants with KSD (%, 95% CI)") +
+  theme_bw(base_size = 11) +
+  theme(panel.grid.minor = element_blank(),
+        strip.background = element_rect(fill = "grey95"), strip.text = element_text(face = "bold"))
+```
+\newpage
+
+# C+T hyperparameter tuning for 5-year recurrence
+
+Tunes the C+T clumping window (250 / 500 kb, r² 0.1) and p-value threshold for **recurrence among stone
+formers**, separately within each weights source: AoU (external to UK Biobank), MA (includes UK Biobank),
+AoU EUR and UKB EUR (in-sample), the last two when their profiles exist. Recurrence hand-off files
+(`transitions_long_ukb.csv`, `event_dates_long_ukb.csv`, `age_at_first_stone_df.rds`) are read from
+the working directory; the selection is written to `prs_ct_recurrence_selection_ukb.csv`.
+
+Seven criteria, each the gain from adding the PRS (z-score) to a model that
+already has EAU risk and the covariates (age, sex, PC1-10):
+
+| # | Analysis | Model | Criterion |
+|---|---|---|---|
+| 1-4 | Per-event, presentations 1, 2, 3, 4 | logistic, 5-year recurrence (complete case) | ΔAUC |
+| 5 | Any-event (every presentation; p clustered on participant) | logistic, 5-year recurrence | ΔAUC |
+| 6 | PWP gap-time, stratified by event number, robust SE | Cox, all recurrences | ΔAIC |
+| 7 | Shared log-normal frailty (coxme), counting process | Cox, all recurrences | ΔAIC |
+
+ΔNagelkerke R² is reported beside each ΔAUC. The chosen combination has the **lowest mean rank across
+the seven** within a source; the winners on discrimination alone (1-5) and on the recurrent-event models
+alone (6-7) are also shown. Selection on the same data is optimistic.
+
+```{r rec-tune-data}
+suppressMessages({ library(survival); library(data.table) })
+H_YRS   <- 5
+REC_P   <- c("1e-8", "1e-6", "1e-4", "0.01", "0.05", "0.1", "0.5", "1")
+.g <- function(src, pat) expand.grid(source = src, clump = c("250", "500"), p = REC_P,
+                                     stringsAsFactors = FALSE) %>%
+  dplyr::mutate(file = sprintf(pat, clump, p))
+REC_GRID <- dplyr::bind_rows(.g("AoU", "AoU_score_%skb.%s.profile"),
+                             .g("MA", "MA_score_%s.%s.profile"),
+                             .g("AoU EUR", "AoU_EUR_score_%skb.%s.profile"),
+                             .g("UKB EUR", "UKB_EUR_score_%skb.%s.profile")) %>%
+  dplyr::filter(file.exists(file)) %>%
+  dplyr::mutate(var = sprintf("s%02d", dplyr::row_number()))
+cat("scores in the grid:", nrow(REC_GRID), "|", paste(unique(REC_GRID$source), collapse = ", "), "\n")
+
+# one column per score, formula-safe names (s01 ...), mapped back via REC_GRID
+rec_scores <- NULL
+for (i in seq_len(nrow(REC_GRID))) {
+  d <- data.table::fread(REC_GRID$file[i], select = c("IID", "SCORE"))
+  d[, SCORE := MA_SIGN[[REC_GRID$source[i]]] * SCORE]                 # MA series is sign-inverted (see ct-occurrence-all-ukb)
+  data.table::setnames(d, "SCORE", REC_GRID$var[i]); d[, IID := as.character(IID)]
+  rec_scores <- if (is.null(rec_scores)) d else merge(rec_scores, d, by = "IID")
+}
+
+# covariates: age at the FIRST stone (recurrence), sex and genetic PCs 1-10 from the SF vs NSF file.
+# age_at_first_stone_df.rds is written by the recurrence_models grid search (`age-first-stone`).
+AGE_RDS <- "age_at_first_stone_df.rds"
+if (!file.exists(AGE_RDS)) stop(AGE_RDS, " not found -- run the recurrence_models grid search first")
+pcs <- grep("principal_components", names(sf_nsf), value = TRUE)[1:10]
+rec_cov <- sf_nsf %>% dplyr::transmute(IID = as.character(IID), sex,
+                                       !!!stats::setNames(rlang::syms(pcs), paste0("PC", 1:10))) %>%
+  dplyr::inner_join(readRDS(AGE_RDS) %>% dplyr::transmute(IID = as.character(participant_id),
+                                                          age = as.numeric(age_at_first_stone)), by = "IID")
+REC_COV <- c("age", "sex", paste0("PC", 1:10))
+
+tl <- data.table::fread("transitions_long_ukb.csv") %>% as_tibble() %>%
+  dplyr::mutate(participant_id = as.character(participant_id),
+                eau_high = as.integer(eau_risk == "high_risk"),
+                actual = dplyr::case_when(
+                  had_next_event == 1 & time_to_next_years <= H_YRS ~ 1L,
+                  time_to_next_years >= H_YRS                       ~ 0L,
+                  TRUE                                              ~ NA_integer_)) %>%
+  dplyr::filter(!is.na(eau_high))
+rec_bin <- tl %>% dplyr::filter(!is.na(actual)) %>%
+  dplyr::inner_join(rec_cov, by = c("participant_id" = "IID")) %>%
+  dplyr::inner_join(rec_scores, by = c("participant_id" = "IID")) %>%
+  tidyr::drop_na(dplyr::all_of(c(REC_COV, REC_GRID$var)))
+cat(sprintf("5-year recurrence frame: %s intervals, %s participants, %.1f%% recurred\n",
+            format(nrow(rec_bin), big.mark = ","),
+            format(dplyr::n_distinct(rec_bin$participant_id), big.mark = ","),
+            100 * mean(rec_bin$actual)))
+```
+
+```{r rec-tune-binary}
+.nag <- function(ll1, ll0, n) (1 - exp((2 / n) * (ll0 - ll1))) / (1 - exp((2 / n) * ll0))
+.auc <- function(y, p) { r <- rank(p); n1 <- sum(y == 1); n0 <- sum(y == 0)
+                         (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0) }
+rec_binary <- function(d, analysis, clustered) {
+  f0  <- stats::reformulate(c(REC_COV, "eau_high"), "actual")
+  m0  <- glm(f0, data = d, family = binomial)
+  ll00 <- as.numeric(logLik(glm(actual ~ 1, data = d, family = binomial)))
+  n <- nrow(d); r20 <- .nag(as.numeric(logLik(m0)), ll00, n); a0 <- .auc(d$actual, fitted(m0))
+  dplyr::bind_rows(lapply(seq_len(nrow(REC_GRID)), function(i) {
+    d$z <- as.numeric(scale(d[[REC_GRID$var[i]]]))
+    m1 <- glm(update(f0, . ~ . + z), data = d, family = binomial)
+    V  <- if (clustered) sandwich::vcovCL(m1, cluster = d$participant_id) else vcov(m1)
+    b <- unname(coef(m1)["z"]); se <- sqrt(V["z", "z"])
+    data.frame(REC_GRID[i, c("source", "clump", "p", "var")], analysis = analysis,
+               N = n, events = sum(d$actual),
+               dAUC = .auc(d$actual, fitted(m1)) - a0, AUC_base = a0,
+               dR2 = .nag(as.numeric(logLik(m1)), ll00, n) - r20,
+               OR_per_SD = exp(b), OR_lo = exp(b - 1.96 * se), OR_hi = exp(b + 1.96 * se),
+               P = 2 * pnorm(-abs(b / se)))
+  }))
+}
+rec_bin_res <- dplyr::bind_rows(
+  lapply(1:4, function(k) rec_binary(rec_bin[rec_bin$from_event_num == k, ],
+                                     sprintf("Per-event %d", k), clustered = FALSE)),
+  rec_binary(rec_bin, "Any-event", clustered = TRUE))
+rec_bin_res %>% dplyr::distinct(analysis, N, events, AUC_base) %>%
+  dplyr::mutate(AUC_base = round(AUC_base, 3))
+```
+
+```{r rec-tune-recurrent}
+# Counting-process intervals from EVERY recorded event (event_dates_long is
+# uncapped; transitions_long stops at the fifth). EAU is time-varying: the value
+# at each presentation, carried forward past the last one transitions_long holds.
+ev <- data.table::fread("event_dates_long_ukb.csv") %>% as_tibble() %>%
+  dplyr::mutate(participant_id = as.character(participant_id), event_date = as.Date(event_date))
+last_d <- tl %>% dplyr::group_by(participant_id) %>%
+  dplyr::summarise(last_date = max(as.Date(last_date), na.rm = TRUE), .groups = "drop")
+eau_k <- tl %>% dplyr::distinct(participant_id, event_num = from_event_num, eau_high)
+rec_iv <- ev %>% dplyr::filter(participant_id %in% last_d$participant_id) %>%
+  dplyr::arrange(participant_id, event_num) %>% dplyr::group_by(participant_id) %>%
+  dplyr::mutate(next_date = dplyr::lead(event_date), index_date = min(event_date)) %>%
+  dplyr::ungroup() %>% dplyr::left_join(last_d, by = "participant_id") %>%
+  dplyr::left_join(eau_k, by = c("participant_id", "event_num")) %>%
+  dplyr::group_by(participant_id) %>% tidyr::fill(eau_high, .direction = "down") %>% dplyr::ungroup() %>%
+  dplyr::mutate(stop_date = dplyr::coalesce(next_date, last_date),
+                tstart = as.numeric(event_date - index_date) / 365.25,
+                tstop  = as.numeric(stop_date - index_date) / 365.25,
+                gap = tstop - tstart, event = as.integer(!is.na(next_date)),
+                stratum = pmin(event_num, 5L)) %>%       # PWP strata; events 5+ share one
+  dplyr::filter(is.finite(gap), gap > 0, !is.na(eau_high)) %>%
+  dplyr::inner_join(rec_cov, by = c("participant_id" = "IID")) %>%
+  dplyr::inner_join(rec_scores, by = c("participant_id" = "IID")) %>%
+  tidyr::drop_na(dplyr::all_of(c(REC_COV, REC_GRID$var)))
+# the score is a per-person constant: standardise over PEOPLE, not intervals
+rec_people <- rec_iv %>% dplyr::distinct(participant_id, .keep_all = TRUE)
+for (v in REC_GRID$var)
+  rec_iv[[v]] <- (rec_iv[[v]] - mean(rec_people[[v]])) / sd(rec_people[[v]])
+cat(sprintf("recurrent-event frame: %s intervals, %s participants, %s recurrences, up to %d events/person\n",
+            format(nrow(rec_iv), big.mark = ","), format(nrow(rec_people), big.mark = ","),
+            format(sum(rec_iv$event), big.mark = ","), max(rec_iv$event_num)))
+
+# PWP gap-time (fast) every knit; frailty cached because coxme takes minutes per score
+fpwp0 <- stats::reformulate(c(REC_COV, "eau_high", "strata(stratum)"), "Surv(gap, event)")
+pwp0  <- coxph(fpwp0, data = rec_iv, cluster = participant_id)
+rec_pwp <- dplyr::bind_rows(lapply(seq_len(nrow(REC_GRID)), function(i) {
+  m1 <- coxph(update(fpwp0, stats::as.formula(paste(". ~ . +", REC_GRID$var[i]))),
+              data = rec_iv, cluster = participant_id)
+  s <- summary(m1)$coefficients[REC_GRID$var[i], ]
+  data.frame(REC_GRID[i, c("source", "clump", "p", "var")], analysis = "PWP gap-time",
+             dAIC = AIC(pwp0) - AIC(m1), HR_per_SD = exp(s[["coef"]]),
+             HR_lo = exp(s[["coef"]] - 1.96 * s[["robust se"]]),
+             HR_hi = exp(s[["coef"]] + 1.96 * s[["robust se"]]), P = s[["Pr(>|z|)"]])
+}))
+
+RUN_FRAILTY <- TRUE
+fr_cache <- "prs_ct_recurrence_frailty_cache.rds"
+fr_key <- paste(nrow(rec_iv), sum(rec_iv$event), paste(REC_GRID$file, collapse = ","),
+                paste(file.mtime(REC_GRID$file), collapse = ","),
+                paste(MA_SIGN[REC_GRID$source], collapse = ","))     # score orientation
+rec_fr <- NULL
+if (RUN_FRAILTY) {
+  if (file.exists(fr_cache) && identical(readRDS(fr_cache)$key, fr_key)) {
+    rec_fr <- readRDS(fr_cache)$res; cat("frailty: cached results reused\n")
+  } else {
+    suppressMessages(library(coxme))
+    ffr0 <- stats::reformulate(c(REC_COV, "eau_high", "(1 | participant_id)"), "Surv(tstart, tstop, event)")
+    fr0 <- coxme::coxme(ffr0, data = rec_iv); ll0 <- fr0$loglik[["Integrated"]]
+    t0 <- Sys.time()
+    # coxme models run in parallel (forked workers; one core on Windows)
+    FR_CORES <- if (.Platform$OS.type == "windows") 1L else max(1L, min(8L, parallel::detectCores() - 1L))
+    rec_fr <- dplyr::bind_rows(parallel::mclapply(seq_len(nrow(REC_GRID)), mc.cores = FR_CORES, FUN = function(i) {
+      m1 <- coxme::coxme(update(ffr0, stats::as.formula(paste(". ~ . +", REC_GRID$var[i]))), data = rec_iv)
+      b <- coxme::fixef(m1)[[REC_GRID$var[i]]]; se <- sqrt(diag(stats::vcov(m1)))[names(coxme::fixef(m1)) == REC_GRID$var[i]]
+      lr <- 2 * (m1$loglik[["Integrated"]] - ll0)
+      data.frame(REC_GRID[i, c("source", "clump", "p", "var")], analysis = "Shared frailty",
+                 dAIC = lr - 2, HR_per_SD = exp(b), HR_lo = exp(b - 1.96 * se),
+                 HR_hi = exp(b + 1.96 * se), P = stats::pchisq(lr, 1, lower.tail = FALSE))
+    }))
+    if (!is.data.frame(rec_fr) || nrow(rec_fr) != nrow(REC_GRID))
+      stop("frailty: ", nrow(REC_GRID) - NROW(rec_fr), " model(s) failed -- re-run the chunk")
+    cat(sprintf("frailty: %d models in %.1f min on %d cores\n", nrow(REC_GRID),
+                as.numeric(difftime(Sys.time(), t0, units = "mins")), FR_CORES))
+    saveRDS(list(key = fr_key, res = rec_fr), fr_cache)
+  }
+}
+```
+
+```{r rec-tune-select, fig.width=11, fig.height=8}
+CRIT <- c(sprintf("Per-event %d", 1:4), "Any-event", "PWP gap-time", "Shared frailty")
+rec_all <- dplyr::bind_rows(
+  rec_bin_res %>% dplyr::transmute(source, clump, p, analysis, value = dAUC, P, metric = "dAUC"),
+  dplyr::bind_rows(rec_pwp, rec_fr) %>% dplyr::transmute(source, clump, p, analysis, value = dAIC, P, metric = "dAIC")) %>%
+  dplyr::mutate(analysis = factor(analysis, levels = CRIT)) %>%
+  dplyr::group_by(source, analysis) %>%
+  dplyr::mutate(rank = rank(-value, ties.method = "min")) %>% dplyr::ungroup()
+
+rec_select <- rec_all %>% dplyr::group_by(source, clump, p) %>%
+  dplyr::summarise(mean_rank_all = mean(rank),
+                   mean_rank_discrimination = mean(rank[metric == "dAUC"]),
+                   mean_rank_recurrent = mean(rank[metric == "dAIC"]),
+                   anyevent_dAUC = value[analysis == "Any-event"],
+                   n_criteria = dplyr::n(), .groups = "drop") %>%
+  # At strict thresholds the 250 and 500 kb scores are often the same variants and
+  # tie exactly; ties go to the better discrimination rank, then any-event dAUC.
+  dplyr::arrange(source, mean_rank_all, mean_rank_discrimination, dplyr::desc(anyevent_dAUC))
+.first <- function(d, by) { d <- d[order(d[[by]], d$mean_rank_all, -d$anyevent_dAUC), ]
+                           paste0(d$clump[1], " kb, p < ", d$p[1]) }
+best <- rec_select %>% dplyr::group_by(source) %>%
+  dplyr::group_modify(~ data.frame(overall        = .first(.x, "mean_rank_all"),
+                                   discrimination = .first(.x, "mean_rank_discrimination"),
+                                   recurrent      = .first(.x, "mean_rank_recurrent"))) %>%
+  dplyr::ungroup()
+
+data.table::fwrite(rec_bin_res, "prs_ct_recurrence_binary_ukb.csv")
+data.table::fwrite(dplyr::bind_rows(rec_pwp, rec_fr), "prs_ct_recurrence_recurrent_ukb.csv")
+data.table::fwrite(rec_select, "prs_ct_recurrence_selection_ukb.csv")
+
+best %>% gt() %>% gt_theme_nytimes() %>%
+  tab_header(title = "Selected C+T hyperparameters for recurrence",
+             subtitle = "lowest mean rank within each weights source")
+
+# the winner's numbers on every criterion
+win <- rec_select %>% dplyr::group_by(source) %>% dplyr::slice(1)     # rec_select is already in selection order
+rec_all %>% dplyr::semi_join(win, by = c("source", "clump", "p")) %>%
+  dplyr::left_join(dplyr::bind_rows(rec_bin_res %>% dplyr::select(source, clump, p, analysis, dR2, eff = OR_per_SD, lo = OR_lo, hi = OR_hi),
+                                    dplyr::bind_rows(rec_pwp, rec_fr) %>% dplyr::select(source, clump, p, analysis, eff = HR_per_SD, lo = HR_lo, hi = HR_hi)),
+                   by = c("source", "clump", "p", "analysis")) %>%
+  dplyr::transmute(source, hyperparameters = paste0(clump, " kb, p < ", p), analysis, metric,
+                   value = signif(value, 3), rank, `OR/HR per SD (95% CI)` = sprintf("%.3f (%.3f-%.3f)", eff, lo, hi),
+                   P = signif(P, 3)) %>%
+  dplyr::arrange(source, analysis) %>% gt() %>% gt_theme_nytimes()
+
+# every combination x criterion: rank (fill) and value (label)
+rec_all %>%
+  dplyr::mutate(hp = factor(paste0(clump, " kb | p<", p),
+                            levels = rev(unique(paste0(rep(c("250", "500"), each = 8), " kb | p<", REC_P)))),
+                lab = ifelse(metric == "dAUC", sprintf("%.4f", value), sprintf("%.1f", value))) %>%
+  ggplot(aes(analysis, hp, fill = rank)) + geom_tile(colour = "white") +
+  geom_text(aes(label = lab), size = 2.4) +
+  facet_wrap(~ source) +
+  scale_fill_gradient(low = "firebrick", high = "white", name = "Rank\n(1 = best)") +
+  labs(x = NULL, y = NULL, caption = "Labels: change in AUC (criteria 1-5) or in AIC (6-7) from adding the PRS to covariates + EAU") +
+  theme_minimal(base_size = 9) +
+  theme(axis.text.x = element_text(angle = 35, hjust = 1), panel.grid = element_blank(),
+        strip.text = element_text(face = "bold"))
+```

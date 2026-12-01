@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "ksd-genomics: genomic and clinical prediction of kidney stone occurrence and recurrence in UK Biobank and All of Us"
+type: software
+license: MIT
+authors:
+  - family-names: Geraghty
+    given-names: "Robert M."
+    orcid: "https://orcid.org/0000-0002-9128-5173"
+    affiliation: "Newcastle University"
+references:
+  - type: article
+    title: "Utility of the European Association of Urology risk stratification recommendation to predict likelihood of future kidney stone events"
+    authors:
+      - {family-names: Geraghty, given-names: "Robert M."}
+      - {family-names: Lovegrove, given-names: "Catherine E."}
+      - {family-names: Sagoo, given-names: "Gurdeep S."}
+      - {family-names: Sayer, given-names: "John A."}
+      - {family-names: Howles, given-names: "Sarah A."}
+    journal: "BJU International"
+    year: 2026
+    doi: "10.1111/bju.70525"
+  - type: thesis
+    title: "Development and Feasibility Evaluation of a New Standard of Care for Investigation of Patients with Kidney Stone Disease: A Multi-Omic Machine Learning Approach"
+    authors:
+      - {family-names: Geraghty, given-names: "Robert Michael"}
+    institution: {name: "Newcastle University"}
+    thesis-type: "PhD thesis"
+    year: 2026

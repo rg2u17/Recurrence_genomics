@@ -1,0 +1,657 @@
+"outcome","panel","score","source","model","group","n","predicted","observed"
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",1,1500,0.063716686695117,0.0606666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",2,1500,0.0676132444393927,0.0786666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",3,1500,0.0708425761008298,0.072
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",4,1500,0.0741702647101248,0.0706666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",5,1500,0.0776809113199742,0.074
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",6,1500,0.0812754995111922,0.0806666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",7,1500,0.0850825720188472,0.078
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",8,1500,0.089084352335715,0.096
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",9,1500,0.0932028528466438,0.101333333333333
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",10,1500,0.0993839237026503,0.09
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",1,1500,0.0599688976687023,0.0566666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",2,1500,0.0660300133358272,0.068
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",3,1500,0.0699335398001516,0.084
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",4,1500,0.0736301974860702,0.0746666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",5,1500,0.0772861234163214,0.0646666666666667
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",6,1500,0.0810779141641634,0.0853333333333333
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",7,1500,0.0850292757168589,0.082
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",8,1500,0.0894076358978585,0.09
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",9,1500,0.0947898186762439,0.0953333333333333
+"occurrence","All ancestries","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",10,1500,0.10493931897157,0.101333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",1,1500,0.0633376214257135,0.0633333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",2,1500,0.0672706302579361,0.078
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",3,1500,0.0707086655670525,0.0733333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",4,1500,0.0741451171155433,0.0793333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",5,1500,0.0777256403317756,0.0733333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",6,1500,0.0812679462691535,0.0766666666666667
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",7,1500,0.0849850399542698,0.088
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",8,1500,0.0891060325541958,0.086
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",9,1500,0.0934110521640102,0.0926666666666667
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",10,1500,0.0998788242059702,0.0913333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",1,1500,0.0565807899118051,0.0613333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",2,1500,0.0641290285211013,0.0593333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",3,1500,0.0687335884595577,0.076
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",4,1500,0.0729456720950565,0.0706666666666667
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",5,1500,0.0768571396385809,0.0766666666666667
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",6,1500,0.0808755368325217,0.0833333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",7,1500,0.0851479026006327,0.0933333333333333
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",8,1500,0.0902191741091356,0.09
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",9,1500,0.0968703586266909,0.096
+"occurrence","All ancestries","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",10,1500,0.109445409336647,0.0953333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",1,1500,0.0634876660780478,0.0613333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",2,1500,0.0674644638881758,0.084
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",3,1500,0.0707266654753792,0.0706666666666667
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",4,1500,0.0740926874080393,0.0693333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",5,1500,0.0777301993896865,0.072
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",6,1500,0.0813402593752481,0.084
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",7,1500,0.0850348953697948,0.0853333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",8,1500,0.0890339259700355,0.101333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",9,1500,0.0932189498318431,0.0873333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",10,1500,0.0998297409704612,0.0866666666666667
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",1,1500,0.0558783085200905,0.062
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",2,1500,0.0637257076651498,0.0553333333333333
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",3,1500,0.0685811087468867,0.07
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",4,1500,0.072639577173338,0.086
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",5,1500,0.0767230000319157,0.0766666666666667
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",6,1500,0.0808513591387826,0.082
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",7,1500,0.0852703589392948,0.0846666666666667
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",8,1500,0.0902225911042705,0.084
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",9,1500,0.0970849207584604,0.1
+"occurrence","All ancestries","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",10,1500,0.111066221542917,0.101333333333333
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",1,1500,0.0635697759081866,0.068
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",2,1500,0.0675874652405143,0.0713333333333333
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",3,1500,0.0708896862005488,0.0686666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",4,1500,0.0742307602269559,0.0793333333333333
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",5,1500,0.0777363336097784,0.0706666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",6,1500,0.081315764745683,0.0773333333333333
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",7,1500,0.0850568234436205,0.076
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",8,1500,0.089033568529642,0.110666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",9,1500,0.0930517207352088,0.094
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",10,1500,0.0996921109260572,0.086
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",1,1500,0.0596376259616914,0.064
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",2,1500,0.065955935563866,0.066
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",3,1500,0.0700537129114036,0.0646666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",4,1500,0.0737482902193422,0.0713333333333333
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",5,1500,0.0773887800068791,0.0826666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",6,1500,0.0811391461435006,0.094
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",7,1500,0.0849852899378597,0.0846666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",8,1500,0.0893360421255684,0.0866666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",9,1500,0.0946135092389078,0.0886666666666667
+"occurrence","All ancestries","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",10,1500,0.105269469366618,0.0993333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",1,1500,0.0633426428835358,0.0666666666666667
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",2,1500,0.0674537534737838,0.0773333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",3,1500,0.0707822664113505,0.07
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",4,1500,0.0741927531352665,0.072
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",5,1500,0.0777125524011923,0.0786666666666667
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",6,1500,0.0812387867146465,0.078
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",7,1500,0.0850127259692604,0.0753333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",8,1500,0.0889210334491036,0.0986666666666667
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",9,1500,0.0931506712943191,0.096
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",10,1500,0.0999027485733126,0.0893333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",1,1500,0.0608754936196439,0.068
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",2,1500,0.0666504849450372,0.0653333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",3,1500,0.0704457531645884,0.0713333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",4,1500,0.0739436238151952,0.0746666666666667
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",5,1500,0.0772703634373496,0.0833333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",6,1500,0.080818753400119,0.074
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",7,1500,0.0847098643424546,0.0753333333333333
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",8,1500,0.0889983266563773,0.1
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",9,1500,0.0942797149134257,0.100666666666667
+"occurrence","All ancestries","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",10,1500,0.103679093383238,0.0893333333333333
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",1,1500,0.0635469050483102,0.0573333333333333
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",2,1500,0.0675518478649753,0.084
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",3,1500,0.0708069092033478,0.0753333333333333
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",4,1500,0.0741888567285361,0.0746666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",5,1500,0.077791802572377,0.066
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",6,1500,0.0813791868592493,0.0826666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",7,1500,0.0852194056440393,0.088
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",8,1500,0.0891473324833838,0.09
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",9,1500,0.093226303276785,0.092
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",10,1500,0.0997438293958285,0.092
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",1,1500,0.0623481771850859,0.062
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",2,1500,0.067218315318561,0.0753333333333333
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",3,1500,0.0707285729580715,0.0786666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",4,1500,0.0741210280914014,0.0693333333333333
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",5,1500,0.0776784426006056,0.0766666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",6,1500,0.0813284389817908,0.088
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",7,1500,0.085189320513252,0.08
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",8,1500,0.0891978271594269,0.0826666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",9,1500,0.0936055985949952,0.0866666666666667
+"occurrence","All ancestries","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",10,1500,0.101260687361799,0.102666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",1,1500,0.0636614895500873,0.0593333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",2,1500,0.0675709414782017,0.0806666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",3,1500,0.0708076358858309,0.0733333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",4,1500,0.0741907751712264,0.076
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",5,1500,0.077645394407612,0.0673333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",6,1500,0.0812804212732126,0.084
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",7,1500,0.0850683191979727,0.076
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",8,1500,0.0890763932013915,0.094
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",9,1500,0.0933216975248227,0.104666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",10,1500,0.0995755111971545,0.0866666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",1,1500,0.0606469217620831,0.0566666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",2,1500,0.0664862478128971,0.0726666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",3,1500,0.0703260379166595,0.0673333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",4,1500,0.0739296824053438,0.0806666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",5,1500,0.0773744091015558,0.084
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",6,1500,0.0809905681327082,0.0813333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",7,1500,0.0850573049184025,0.0766666666666667
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",8,1500,0.0892924418446961,0.096
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",9,1500,0.0942435548501944,0.0913333333333333
+"occurrence","All ancestries","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",10,1500,0.103943526772008,0.0953333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",1,1500,0.0636366843316905,0.0633333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",2,1500,0.0675367525926597,0.0793333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",3,1500,0.0707082963544943,0.0733333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",4,1500,0.0741789353185081,0.066
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",5,1500,0.0776978970668666,0.074
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",6,1500,0.0813192259228272,0.0786666666666667
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",7,1500,0.085161540535778,0.0833333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",8,1500,0.0892031139505628,0.098
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",9,1500,0.0933392183015515,0.100666666666667
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",10,1500,0.09964102330647,0.0853333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",1,1500,0.0563036505977792,0.0633333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",2,1500,0.0640861068516935,0.0666666666666667
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",3,1500,0.0687590004126936,0.0693333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",4,1500,0.0728725474552217,0.0773333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",5,1500,0.0768868256179287,0.0646666666666667
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",6,1500,0.0809339783259146,0.0753333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",7,1500,0.0852444464148563,0.0813333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",8,1500,0.0903697170345893,0.0906666666666667
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",9,1500,0.0969066719183084,0.103333333333333
+"occurrence","All ancestries","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",10,1500,0.109989188788772,0.11
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",1,1500,0.0636199902438102,0.0553333333333333
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",2,1500,0.0674969794820991,0.084
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",3,1500,0.0707536815394105,0.0786666666666667
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",4,1500,0.0741297420199702,0.072
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",5,1500,0.0776795101344269,0.0686666666666667
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",6,1500,0.0812592875900516,0.0753333333333333
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",7,1500,0.0850051686284847,0.0853333333333333
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",8,1500,0.0890153332459824,0.0993333333333333
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",9,1500,0.0931971864792838,0.0933333333333333
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",10,1500,0.0995164897286068,0.09
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",1,1500,0.0584437652067244,0.056
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",2,1500,0.0653228050130513,0.0746666666666667
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",3,1500,0.0696332481907708,0.064
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",4,1500,0.0734366117505628,0.072
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",5,1500,0.0771600750397578,0.082
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",6,1500,0.0809569730503129,0.088
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",7,1500,0.0851301950104758,0.08
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",8,1500,0.0897708542488078,0.09
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",9,1500,0.095288478150049,0.098
+"occurrence","All ancestries","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",10,1500,0.106689891460636,0.0973333333333333
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",1,1500,0.063346877039968,0.066
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",2,1500,0.067431483282882,0.0746666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",3,1500,0.0708360474277087,0.0746666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",4,1500,0.0741499360946534,0.0686666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",5,1500,0.0776765184760077,0.0726666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",6,1500,0.0812624790133099,0.0786666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",7,1500,0.0850491311337493,0.0886666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",8,1500,0.0890741129304782,0.094
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",9,1500,0.093248064390896,0.0906666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",10,1500,0.0999271564329936,0.0933333333333333
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",1,1500,0.0547364241930439,0.0666666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",2,1500,0.0628998129716209,0.0606666666666667
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",3,1500,0.0678110312346796,0.066
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",4,1500,0.0721354937280769,0.0633333333333333
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",5,1500,0.0764461665267756,0.0813333333333333
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",6,1500,0.0808475964536923,0.092
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",7,1500,0.0855171990522049,0.074
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",8,1500,0.0909178986414156,0.08
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",9,1500,0.0981631732497044,0.101333333333333
+"occurrence","All ancestries","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",10,1500,0.11249962964979,0.116666666666667
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",1,273,0.0575764881513627,0.0915750915750916
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",4,273,0.0724903334177659,0.0842490842490843
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",5,273,0.0755227104712418,0.0879120879120879
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",6,273,0.0783269443142753,0.0879120879120879
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",7,273,0.0814876708354438,0.0842490842490843
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",9,273,0.0894277951695434,0.0842490842490843
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",10,273,0.101994362755619,0.0805860805860806
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",1,273,0.0557746974841823,0.0805860805860806
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",3,273,0.0685753925428951,0.0879120879120879
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",4,273,0.0719043283282251,0.0769230769230769
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",5,273,0.0751755470104685,0.10989010989011
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",8,273,0.085574451062533,0.0842490842490843
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",9,273,0.0907871667488932,0.0732600732600733
+"occurrence","AFR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",10,273,0.104771638315777,0.0879120879120879
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",1,273,0.0583442833035788,0.0732600732600733
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",2,273,0.0655421845913491,0.0805860805860806
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",3,273,0.0693185303167042,0.0915750915750916
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",5,273,0.075353213844728,0.0989010989010989
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",6,273,0.0782448144758255,0.0769230769230769
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",8,273,0.0850749599059635,0.0879120879120879
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",10,273,0.101532203901088,0.0952380952380952
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",5,273,0.0727186831803344,0.0952380952380952
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",6,273,0.0778319838724943,0.0915750915750916
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",7,273,0.083799153954251,0.0989010989010989
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",8,273,0.0901512170297043,0.0732600732600733
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",9,273,0.0994767211474381,0.102564102564103
+"occurrence","AFR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",10,273,0.120080335087119,0.0952380952380952
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",1,273,0.0581313241457659,0.0805860805860806
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",2,273,0.0647742331868041,0.0805860805860806
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",5,273,0.0751071755925903,0.106227106227106
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",7,273,0.0817029344284427,0.0805860805860806
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",8,273,0.0856344146155547,0.0769230769230769
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",9,273,0.0907970119979663,0.0732600732600733
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",10,273,0.101192192320816,0.0915750915750916
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",4,273,0.0692743934780207,0.0769230769230769
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",7,273,0.0827539106205221,0.106227106227106
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",8,273,0.0885912012908046,0.10989010989011
+"occurrence","AFR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",10,273,0.113734905527614,0.0915750915750916
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",1,273,0.0574043673966745,0.0805860805860806
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",2,273,0.0644688989920727,0.0989010989010989
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",3,273,0.0687315128177628,0.0805860805860806
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",5,273,0.0754570545260523,0.0842490842490843
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",6,273,0.0784542193660198,0.0732600732600733
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",7,273,0.0820731169743489,0.0769230769230769
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",10,273,0.103673462198871,0.0915750915750916
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",1,273,0.056915015549686,0.0915750915750916
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",2,273,0.0642509957765533,0.0915750915750916
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",3,273,0.0685068888410785,0.0732600732600733
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",5,273,0.0753068134150935,0.0769230769230769
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",7,273,0.0822133625840563,0.0879120879120879
+"occurrence","AFR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",10,273,0.104217393767753,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",1,273,0.0574145763409632,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",2,273,0.0650779861787521,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",4,273,0.0724050611213847,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",5,273,0.0753311532598762,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",6,273,0.0781784397345009,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",7,273,0.0810650033422988,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",10,273,0.101649176500895,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",1,273,0.0557999438040389,0.0989010989010989
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",2,273,0.0637429589259529,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",4,273,0.0713143766691073,0.0769230769230769
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",5,273,0.0745607833348237,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",7,273,0.0809534862627845,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",8,273,0.0853079335445844,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",10,273,0.104187131951211,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",2,273,0.0647595316924675,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",3,273,0.0689572506544035,0.0879120879120879
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",5,273,0.0753329695363006,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",6,273,0.0782500796918456,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",8,273,0.0853506164523915,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",10,273,0.101867369715019,0.0989010989010989
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",1,273,0.0570907729550828,0.0879120879120879
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",2,273,0.0644768649045089,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",3,273,0.0687851249331367,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",5,273,0.0752103483544894,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",10,273,0.102724204585571,0.102564102564103
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",1,273,0.0574455608459991,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",2,273,0.0653469202471294,0.0879120879120879
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",3,273,0.0690782611776524,0.0915750915750916
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",6,273,0.0782065889168568,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",9,273,0.0901935520939497,0.0952380952380952
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",10,273,0.10290294522976,0.0915750915750916
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",1,273,0.0560476224801302,0.10989010989011
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",2,273,0.0639698388481626,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",3,273,0.068159416509483,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",4,273,0.0717763323233419,0.0842490842490843
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",7,273,0.0816981386295432,0.0805860805860806
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",9,273,0.0910502090568464,0.0732600732600733
+"occurrence","AFR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",10,273,0.105040828394105,0.0989010989010989
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",1,273,0.0586285340165346,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",2,273,0.0650413849597248,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",4,273,0.0721384256920974,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",5,273,0.0752537802934017,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",7,273,0.0817909885811159,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",8,273,0.0852714460616046,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",10,273,0.100881231755729,0.102564102564103
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",3,273,0.0647914173891791,0.0952380952380952
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",4,273,0.0692610021455255,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",7,273,0.082548192371356,0.0879120879120879
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",8,273,0.0884460729821278,0.0732600732600733
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",9,273,0.0962637649781516,0.102564102564103
+"occurrence","AFR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",10,273,0.112885175470146,0.10989010989011
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",1,273,0.0581152327268421,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",2,273,0.0654277896947862,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",4,273,0.0725837514235191,0.0732600732600733
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",6,273,0.0782641488765689,0.0879120879120879
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",8,273,0.0852565221888723,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",9,273,0.0900042403424983,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",10,273,0.100893314422898,0.102564102564103
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",5,273,0.073455337136687,0.0952380952380952
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",6,273,0.0775784002420218,0.0879120879120879
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",7,273,0.082349939859087,0.0915750915750916
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",8,273,0.0883700354935004,0.10989010989011
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",9,273,0.0961473689122667,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",10,273,0.11484573387398,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",1,273,0.0587271566907383,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",2,273,0.0654543397043334,0.0732600732600733
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",3,273,0.0694073516642313,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",5,273,0.0752674840667355,0.0769230769230769
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",6,273,0.0784042059733241,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",8,273,0.0850282645428875,0.0732600732600733
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",9,273,0.0896898184228851,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",10,273,0.1014260833763,0.106227106227106
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",1,273,0.0559028523019584,0.0842490842490843
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",2,273,0.0634928282443954,0.0879120879120879
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",7,273,0.0818579470980132,0.0732600732600733
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",9,273,0.0920347743462739,0.0805860805860806
+"occurrence","AFR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",10,273,0.104907947637677,0.128205128205128
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",1,270,0.0579372704650047,0.0814814814814815
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",4,270,0.072714606155884,0.0777777777777778
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",5,270,0.0768330628995919,0.0851851851851852
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",7,270,0.0847435791703217,0.0851851851851852
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",8,270,0.08965813405533,0.0777777777777778
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",9,270,0.0955795388742684,0.103703703703704
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",10,270,0.106649680961351,0.0888888888888889
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",1,270,0.0575058856065365,0.0814814814814815
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",4,270,0.0728549370118719,0.0888888888888889
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",5,270,0.0767823671417936,0.0925925925925926
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",7,270,0.0847381055184091,0.0814814814814815
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",9,270,0.0955104051190828,0.103703703703704
+"occurrence","AMR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",10,270,0.107013598953754,0.0814814814814815
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",2,270,0.0642724184167725,0.0814814814814815
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",4,270,0.0728305588390165,0.0777777777777778
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",5,270,0.0765637090218038,0.0777777777777778
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",6,269,0.0806078955460482,0.0966542750929368
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",8,270,0.0897091874115166,0.0851851851851852
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",9,270,0.0954141241224845,0.1
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",10,270,0.105936214705913,0.0962962962962963
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",4,270,0.0709141306050214,0.0888888888888889
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",5,270,0.0757624324960111,0.0740740740740741
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",8,270,0.0915721887565625,0.103703703703704
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",9,270,0.0996758942226556,0.0814814814814815
+"occurrence","AMR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",10,270,0.11722355182837,0.114814814814815
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",1,270,0.0571451161387182,0.0925925925925926
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",6,269,0.0808363737143363,0.107806691449814
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",8,270,0.0904050851646164,0.0740740740740741
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",9,270,0.0963734410435974,0.103703703703704
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",10,270,0.107588367640936,0.0851851851851852
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",1,270,0.0542348653283401,0.0888888888888889
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",3,270,0.0672158039816401,0.0777777777777778
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",5,270,0.075877763009055,0.0777777777777778
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",6,269,0.0803129988371827,0.0855018587360595
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",7,270,0.0853083199420253,0.0814814814814815
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",9,270,0.0984706250178688,0.118518518518519
+"occurrence","AMR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",10,270,0.112624005002047,0.0777777777777778
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",2,270,0.0645287792283751,0.0888888888888889
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",6,269,0.0805521874972198,0.0855018587360595
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",7,270,0.0845529851011234,0.0888888888888889
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",8,270,0.0892852739464555,0.107407407407407
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",9,270,0.0952837317614892,0.0888888888888889
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",10,270,0.106681865001147,0.0851851851851852
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",1,270,0.0561762642012327,0.0814814814814815
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",4,270,0.0727901793539846,0.0740740740740741
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",5,270,0.0765838193916298,0.0740740740740741
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",6,269,0.080509524751083,0.0780669144981413
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",7,270,0.0849983593318758,0.1
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",8,270,0.0898489345428024,0.0962962962962963
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",9,270,0.0957176212360914,0.0814814814814815
+"occurrence","AMR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",10,270,0.108108437249346,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",1,270,0.056836482520382,0.0740740740740741
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",2,270,0.0638032517575614,0.0740740740740741
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",4,270,0.0726063248488597,0.0851851851851852
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",6,269,0.0806349375155873,0.0780669144981413
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",8,270,0.0898430455432516,0.0888888888888889
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",9,270,0.0957455646076374,0.107407407407407
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",10,270,0.10766617074952,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",2,270,0.0634737311551804,0.0962962962962963
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",4,270,0.0723993815459165,0.0888888888888889
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",8,270,0.089791888266454,0.103703703703704
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",9,270,0.0959011567665568,0.111111111111111
+"occurrence","AMR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",10,270,0.109560362804475,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",1,270,0.0567145473020598,0.0777777777777778
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",3,270,0.0686482433576956,0.0962962962962963
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",5,270,0.0764937183942775,0.0962962962962963
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",6,269,0.0804079246264345,0.0966542750929368
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",8,270,0.0896867863662349,0.0777777777777778
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",9,270,0.0958779779377335,0.111111111111111
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",10,270,0.106857859567488,0.0925925925925926
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",1,270,0.0563781507257009,0.0740740740740741
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",2,270,0.0637437901138701,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",3,270,0.0685724083955794,0.0777777777777778
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",5,270,0.0766979041040807,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",6,269,0.0803170487693825,0.104089219330855
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",9,270,0.0958775538295875,0.114814814814815
+"occurrence","AMR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",10,270,0.106995656995908,0.0925925925925926
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",1,270,0.0562144196258649,0.0814814814814815
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",3,270,0.0685186398595471,0.0962962962962963
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",6,269,0.080266707097717,0.0743494423791822
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",7,270,0.0848162751619926,0.0777777777777778
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",8,270,0.0897125956088584,0.0888888888888889
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",9,270,0.0955658723015052,0.107407407407407
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",10,270,0.107617213162027,0.0740740740740741
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",4,270,0.0713075838853396,0.0777777777777778
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",5,270,0.075562725790119,0.1
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",6,269,0.0801371892287443,0.0743494423791822
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",7,270,0.0853321838526467,0.0925925925925926
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",8,270,0.0912019398625612,0.0851851851851852
+"occurrence","AMR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",9,270,0.0983214764379024,0.103703703703704
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",1,270,0.0579351673258973,0.0740740740740741
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",3,270,0.0686484519427499,0.0851851851851852
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",5,270,0.0762489545372791,0.0851851851851852
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",7,270,0.0847487491183632,0.0925925925925926
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",8,270,0.089586410240156,0.0740740740740741
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",9,270,0.0953415060162653,0.0962962962962963
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",10,270,0.105223648241763,0.1
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",3,270,0.0652385053185247,0.0740740740740741
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",5,270,0.0751012511112067,0.0777777777777778
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",6,269,0.0799027082028675,0.0817843866171004
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",7,270,0.0851216165955418,0.0814814814814815
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",8,270,0.0916270744392064,0.0777777777777778
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",9,270,0.100265196010471,0.0888888888888889
+"occurrence","AMR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",10,270,0.117976953119707,0.125925925925926
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",1,270,0.0565390174549489,0.0777777777777778
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",4,270,0.0729658961842774,0.0777777777777778
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",5,270,0.0768606232122338,0.0814814814814815
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",6,269,0.080597297637178,0.0892193308550186
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",8,270,0.0892608783876427,0.111111111111111
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",9,270,0.0952633183929531,0.107407407407407
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",1,270,0.0533836811882395,0.0962962962962963
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",6,269,0.0803471720272997,0.0892193308550186
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",7,270,0.084718441412188,0.0777777777777778
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",8,270,0.0898306419571344,0.103703703703704
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",9,270,0.0969351580586047,0.0888888888888889
+"occurrence","AMR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",10,270,0.114413119051783,0.0925925925925926
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",1,270,0.0566214609729449,0.0851851851851852
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",3,270,0.0691681614753359,0.0814814814814815
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",6,269,0.0802332869788791,0.0817843866171004
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",8,270,0.0891709819726239,0.12962962962963
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",9,270,0.0947839846385976,0.1
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",10,270,0.107384904804009,0.0888888888888889
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",5,270,0.074232463823038,0.0925925925925926
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",6,269,0.0794535937107867,0.100371747211896
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",7,270,0.0852516773264966,0.107407407407407
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",8,270,0.0925436317178187,0.0925925925925926
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",9,270,0.10240437566953,0.0962962962962963
+"occurrence","AMR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",10,270,0.125126725963465,0.0925925925925926
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",1,747,0.06327740597561,0.0682730923694779
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",2,746,0.0677875752290855,0.0697050938337802
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",3,746,0.0710081983463297,0.0750670241286863
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",4,746,0.0741620620352159,0.0764075067024129
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",5,746,0.07741886884346,0.0723860589812333
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",6,746,0.08086459511088,0.081769436997319
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",7,746,0.0844781067379592,0.0764075067024129
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",8,746,0.0882305672201415,0.0991957104557641
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",9,746,0.0922265325249579,0.096514745308311
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null",10,746,0.0981245439504751,0.081769436997319
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",1,747,0.0565705245065726,0.0629183400267738
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",2,746,0.0640366580961374,0.064343163538874
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",3,746,0.0687870498982542,0.0871313672922252
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",4,746,0.0727823855615671,0.0737265415549598
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",5,746,0.076623560171518,0.0723860589812333
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",6,746,0.0804161668384075,0.0670241286863271
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",7,746,0.0845874178305864,0.0857908847184987
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",8,746,0.089428120379619,0.081769436997319
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",9,746,0.0955891087503163,0.0951742627345844
+"occurrence","EUR","UKB EUR (C+T 250 kb, p < 1e-4)","ukb_eur__ct250_p1e-4","Null + PRS",10,746,0.108884014896332,0.107238605898123
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",1,747,0.0633629758859503,0.0803212851405622
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",2,746,0.0677159486940585,0.0589812332439678
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",3,746,0.0707646170081706,0.0737265415549598
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",4,746,0.0739333560380328,0.0723860589812333
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",5,746,0.0773222027032571,0.0723860589812333
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",6,746,0.0807366596483787,0.0857908847184987
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",7,746,0.0844041699071278,0.0750670241286863
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",8,746,0.0882315061206985,0.105898123324397
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",9,746,0.0924352257518809,0.0844504021447721
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null",10,746,0.0981080965525731,0.0884718498659517
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",1,747,0.0559541429903527,0.0562248995983936
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",2,746,0.06386856721749,0.064343163538874
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",3,746,0.0686978793790528,0.0723860589812333
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",4,746,0.0728104932731125,0.0630026809651475
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",5,746,0.0766018811080995,0.0737265415549598
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",6,746,0.0804708164863039,0.0924932975871314
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",7,746,0.0845804911913345,0.0898123324396783
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",8,746,0.0893765748788175,0.107238605898123
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",9,746,0.0957479436260365,0.0951742627345844
+"occurrence","EUR","UKB EUR (LDpred2-auto)","ldp_ukb_eur__ldpred2","Null + PRS",10,746,0.10861872532178,0.0831099195710456
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",1,747,0.0633083059208512,0.072289156626506
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",2,746,0.0677274779856456,0.0683646112600536
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",3,746,0.0709407075606223,0.0737265415549598
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",4,746,0.0742003795343044,0.0750670241286863
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",5,746,0.0774098931737022,0.0603217158176944
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",6,746,0.0809133220541901,0.0804289544235925
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",7,746,0.0844194185900455,0.0857908847184987
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",8,746,0.0881806590622085,0.109919571045576
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",9,746,0.0920448009633698,0.100536193029491
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null",10,746,0.0983592508422407,0.0710455764075067
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",1,747,0.053599295469055,0.07095046854083
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",2,746,0.0621548785231514,0.0509383378016086
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",3,746,0.0673519316517054,0.0603217158176944
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",4,746,0.0718253130096844,0.0764075067024129
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",5,746,0.0760387396615605,0.0777479892761394
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",6,746,0.0803006835500147,0.0804289544235925
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",7,746,0.0848447404490745,0.0777479892761394
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",8,746,0.0903436031639367,0.0951742627345844
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",9,746,0.0978868521406256,0.101876675603217
+"occurrence","EUR","UKB EUR (PRS-CSx)","ext_ukb_eur_prscsx__extcsx","Null + PRS",10,746,0.113162936173101,0.105898123324397
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",1,747,0.0633140287021915,0.0776439089692102
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",2,746,0.0673888207272851,0.0616621983914209
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",3,746,0.0707161096675529,0.0777479892761394
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",4,746,0.0739409806108928,0.0804289544235925
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",5,746,0.0773800996453398,0.0670241286863271
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",6,746,0.0808639971226169,0.0777479892761394
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",7,746,0.0844452811292219,0.079088471849866
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",8,746,0.08838755901659,0.096514745308311
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",9,746,0.0927638978548008,0.11260053619303
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null",10,746,0.0984590063974635,0.0670241286863271
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",1,747,0.0579792870862473,0.0669344042838019
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",2,746,0.0647264697896685,0.0670241286863271
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",3,746,0.0690084996323103,0.0670241286863271
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",4,746,0.0729480146915946,0.0697050938337802
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",5,746,0.0766437277920457,0.0857908847184987
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",6,746,0.0804880940867194,0.0616621983914209
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",7,746,0.0846792811541937,0.0991957104557641
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",8,746,0.0893821784449285,0.101876675603217
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",9,746,0.0952345874850828,0.0844504021447721
+"occurrence","EUR","UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)","ukb_ksd__ct250_p1e-4","Null + PRS",10,746,0.106699751246337,0.0938337801608579
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",1,747,0.063048116859358,0.07095046854083
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",2,746,0.0677902816942852,0.0764075067024129
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",3,746,0.07104835974602,0.0804289544235925
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",4,746,0.0741292388072486,0.0603217158176944
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",5,746,0.0774434670712904,0.0697050938337802
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",6,746,0.0808914940051234,0.0831099195710456
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",7,746,0.0843965030710102,0.0884718498659517
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",8,746,0.087916216877593,0.0938337801608579
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",9,746,0.0919654598131254,0.0884718498659517
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null",10,746,0.0984762368590331,0.0857908847184987
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",1,747,0.0615821057100182,0.069611780455154
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",2,746,0.0670288768993336,0.0670241286863271
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",3,746,0.0706868878832116,0.0710455764075067
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",4,746,0.0740529713068647,0.0710455764075067
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",5,746,0.0773085203111094,0.081769436997319
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",6,746,0.0805641865744832,0.0871313672922252
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",7,746,0.0841954949240485,0.0871313672922252
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",8,746,0.0882595544359181,0.0857908847184987
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",9,746,0.0928224302664332,0.0978552278820375
+"occurrence","EUR","Cao et al. 2025 (C+T, p < 1e-6)","ext_cao_ct_p1e6__extct","Null + PRS",10,746,0.10077909909308,0.079088471849866
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",1,747,0.0639430268856063,0.0642570281124498
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",2,746,0.0677365573327303,0.0723860589812333
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",3,746,0.0708242171157758,0.0857908847184987
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",4,746,0.074033798859931,0.064343163538874
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",5,746,0.0774040953209861,0.064343163538874
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",6,746,0.0808774382465006,0.0898123324396783
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",7,746,0.0844733123986027,0.0737265415549598
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",8,746,0.0883343449347068,0.096514745308311
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",9,746,0.0923536654882888,0.0978552278820375
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null",10,746,0.0974288471990332,0.0884718498659517
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",1,747,0.0610059030595532,0.0522088353413655
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",2,746,0.0666809751275526,0.0857908847184987
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",3,746,0.0703199810659451,0.0831099195710456
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",4,746,0.0737097837392248,0.0656836461126005
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",5,746,0.07717142329868,0.0764075067024129
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",6,746,0.0808069581375502,0.0777479892761394
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",7,746,0.0845322161353905,0.0750670241286863
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",8,746,0.0884941918031714,0.081769436997319
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",9,746,0.0932104073994386,0.105898123324397
+"occurrence","EUR","Cao et al. 2025 (LDpred2-auto)","ldp_cao_meta__ldpred2","Null + PRS",10,746,0.10169394260347,0.0938337801608579
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",1,747,0.0631433763898722,0.0763052208835341
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",2,746,0.067911250126971,0.0656836461126005
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",3,746,0.07116966043021,0.0777479892761394
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",4,746,0.0742788846872487,0.0656836461126005
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",5,746,0.0775638290592776,0.0683646112600536
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",6,746,0.0808826688226019,0.081769436997319
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",7,746,0.0843537272672197,0.0857908847184987
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",8,746,0.0881357065976006,0.101876675603217
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",9,746,0.0921596661855821,0.0898123324396783
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null",10,746,0.0985117721626005,0.0844504021447721
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",1,747,0.0603690001440328,0.0682730923694779
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",2,746,0.0667199987647245,0.0683646112600536
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",3,746,0.0706702974364261,0.0710455764075067
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",4,746,0.0739711760576218,0.0670241286863271
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",5,746,0.0771545248509914,0.0911528150134048
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",6,746,0.0805808727691865,0.0723860589812333
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",7,746,0.0844079742550298,0.096514745308311
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",8,746,0.0884829542018272,0.0764075067024129
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",9,746,0.0933379147102934,0.096514745308311
+"occurrence","EUR","Cao et al. 2025 (PRS-CSx)","ext_cao_prscsx__extcsx","Null + PRS",10,746,0.102414593565055,0.0898123324396783
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",1,747,0.0631376697874768,0.0736278447121821
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",2,746,0.0680329022632484,0.0603217158176944
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",3,746,0.0711481247792822,0.0804289544235925
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",4,746,0.0742180108503833,0.0697050938337802
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",5,746,0.0774877889656697,0.0764075067024129
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",6,746,0.0808092315724721,0.0737265415549598
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",7,746,0.084408643843476,0.0884718498659517
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",8,746,0.0880460608735633,0.0844504021447721
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",9,746,0.0919245505924669,0.127345844504021
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null",10,746,0.0986720094117036,0.0630026809651475
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",1,747,0.0552343421146816,0.0682730923694779
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",2,746,0.0633797068797273,0.0630026809651475
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",3,746,0.0682969633818325,0.0723860589812333
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",4,746,0.072404390807087,0.0750670241286863
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",5,746,0.0763188242285814,0.0723860589812333
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",6,746,0.0802400746641623,0.0777479892761394
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",7,746,0.0846614613935511,0.0831099195710456
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",8,746,0.0900125635132797,0.0777479892761394
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",9,746,0.0967082750574773,0.10455764075067
+"occurrence","EUR","New MA, AoU left out (C+T 250 kb, p < 1e-4)","newma_xaou__ct250_p1e-4","Null + PRS",10,746,0.111055314750512,0.103217158176944
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",1,747,0.063875316394684,0.0629183400267738
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",2,746,0.067668078592104,0.0804289544235925
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",3,746,0.070770031887803,0.0630026809651475
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",4,746,0.0739142639078366,0.079088471849866
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",5,746,0.0773295103376078,0.0750670241286863
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",6,746,0.0808889398954038,0.0737265415549598
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",7,746,0.084575697492537,0.0831099195710456
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",8,746,0.0884182996522077,0.101876675603217
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",9,746,0.0924909589876911,0.096514745308311
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null",10,746,0.0976516585821027,0.081769436997319
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",1,747,0.056688677010275,0.0642570281124498
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",2,746,0.06430981455359,0.0630026809651475
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",3,746,0.0688373154901067,0.0737265415549598
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",4,746,0.0728297949312762,0.0563002680965147
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",5,746,0.0765109941163178,0.0777479892761394
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",6,746,0.0804363056343513,0.0978552278820375
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",7,746,0.0847206042854985,0.0844504021447721
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",8,746,0.0894520127571898,0.0844504021447721
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",9,746,0.0954582160872032,0.0911528150134048
+"occurrence","EUR","New MA, AoU left out (LDpred2-auto, EUR)","ldp_newma_xaou_eur__ldpred2","Null + PRS",10,746,0.10816841697364,0.10455764075067
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",1,747,0.0631633041598161,0.0736278447121821
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",2,746,0.0677565083981336,0.0777479892761394
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",3,746,0.070853172848856,0.0737265415549598
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",4,746,0.0740946910819561,0.064343163538874
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",5,746,0.0773654646479026,0.0697050938337802
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",6,746,0.080837862380485,0.0804289544235925
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",7,746,0.0844223938555886,0.0924932975871314
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",8,746,0.0882309591829237,0.0898123324396783
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",9,746,0.092143125245396,0.0978552278820375
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null",10,746,0.0985742621523483,0.0777479892761394
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",1,747,0.0530962141413528,0.069611780455154
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",2,746,0.0620418415876962,0.0536193029490617
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",3,746,0.067245804469234,0.0723860589812333
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",4,746,0.0718589936923618,0.0723860589812333
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",5,746,0.0759320426154002,0.0723860589812333
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",6,746,0.0802435771325839,0.0951742627345844
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",7,746,0.0849859822785575,0.0670241286863271
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",8,746,0.0908515817622683,0.0871313672922252
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",9,746,0.0980224053334414,0.100536193029491
+"occurrence","EUR","New MA, AoU left out (PRS-CSx)","ext_newma_xaou_prscsx__extcsx","Null + PRS",10,746,0.113136465104753,0.107238605898123

@@ -1,0 +1,38 @@
+diff --git a/mcmc_gtb.py b/mcmc_gtb.py
+index dd444f4..86731f5 100644
+--- a/mcmc_gtb.py
++++ b/mcmc_gtb.py
+@@ -103,7 +103,7 @@ def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size,
+         for jj in range(p_tot):
+             while True:
+                 try:
+-                    psi[jj] = gigrnd.gigrnd(a-0.5*n_grp[jj], 2.0*delta[jj], xx[jj])
++                    psi[jj] = gigrnd.gigrnd(a-0.5*n_grp[jj,0], 2.0*delta[jj,0], xx[jj,0])  # [jj,0]: NumPy >= 2.4 will not convert shape-(1,) arrays to float
+                 except:
+                     continue
+                 else:
+@@ -168,7 +168,7 @@ def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size,
+         a2_pp = [snp_dict['A2'][ii] for ii in idx_dict[pp]]
+ 
+         with open(eff_file, 'w') as ff:
+-            for snp, bp, a1, a2, beta in zip(snp_pp, bp_pp, a1_pp, a2_pp, beta_est[pp]):
++            for snp, bp, a1, a2, beta in zip(snp_pp, bp_pp, a1_pp, a2_pp, beta_est[pp][:,0]):  # [:,0]: NumPy >= 2.4
+                 ff.write('%d\t%s\t%d\t%s\t%s\t%.6e\n' % (chrom, snp, bp, a1, a2, beta))
+ 
+     if meta == 'TRUE':
+@@ -182,13 +182,13 @@ def mcmc(a, b, phi, snp_dict, beta_mrg, frq_dict, idx_dict, n, ld_blk, blk_size,
+                 for snp, bp, a1, a2, beta in zip(snp_dict['SNP'], snp_dict['BP'], snp_dict['A1'], snp_dict['A2'], mu_pst):
+                     ff.write(('%d\t%s\t%d\t%s\t%s' + '\t%.6e'*n_pst + '\n') % (chrom, snp, bp, a1, a2, *beta))
+             else:
+-                for snp, bp, a1, a2, beta in zip(snp_dict['SNP'], snp_dict['BP'], snp_dict['A1'], snp_dict['A2'], mu):
++                for snp, bp, a1, a2, beta in zip(snp_dict['SNP'], snp_dict['BP'], snp_dict['A1'], snp_dict['A2'], mu[:,0]):  # [:,0]: NumPy >= 2.4
+                     ff.write('%d\t%s\t%d\t%s\t%s\t%.6e\n' % (chrom, snp, bp, a1, a2, beta))
+ 
+ 
+     # print estimated phi
+     if phi_updt == True:
+-        print('... Estimated global shrinkage parameter: %1.2e ...' % phi_est )
++        print('... Estimated global shrinkage parameter: %1.2e ...' % np.ravel(phi_est)[0] )  # ravel: NumPy >= 2.4
+ 
+     print('... Done ...')
+ 

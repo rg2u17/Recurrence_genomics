@@ -1,0 +1,1676 @@
+---
+title: "rs77924615 (UMOD) — follow-up of the recurrence signal"
+output:
+  html_document:
+    toc: yes
+    toc_float: yes
+    code_folding: hide
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+source("../config_local.R")                          # knit from this folder
+CODE_DIR <- normalizePath(".")
+knitr::opts_knit$set(root.dir = normalizePath(DIR_UMOD))
+library(tidyverse)
+library(data.table)
+library(coloc)
+library(susieR)
+library(gt)
+library(gtExtras)
+```
+
+```{r dirs, include=FALSE}
+dir.create("results", showWarnings = FALSE)
+```
+
+# Overview
+
+Follow-up of rs77924615 (chr16:20,381,010 G>A, GRCh38) at the UMOD locus: kidney expression and annotation, cis-Mendelian randomisation with uromodulin, colocalisation, conditional analysis and All of Us (AoU) individual-level analyses. Inputs are aggregate region files in `data_ours/` and `data_public/` below `DIR_UMOD` (see the folder README). Effects are per copy of the A allele unless stated.
+
+# Data
+
+Region-file readers for every trait, and the LD references: UK Biobank (PolyFun matrices) for all LD-based analyses, and 1000 Genomes EUR genotypes for allele coding and the 1000G sensitivity analysis.
+
+```{r readers}
+LEAD_BP <- 20381010L
+key <- function(bp, a, b) paste(bp, pmin(a, b), pmax(a, b), sep = ":")
+
+# each reader returns key, bp, ea, beta (per ea), se, eaf, N
+rd_spare <- function(anc) {
+  d <- fread(sprintf("data_ours/aou_spare_%s.region.tsv", anc))
+  d[, .(key = key(BP, A1, A2), bp = BP, ea = A1, beta = -log_HR_approx,
+        se = log_HR_approx_SE, eaf = 1 - MAF, N = NA_real_)]
+}
+# trans-ancestry SPARE: fixed-effect inverse-variance meta of the per-ancestry SPARE files.
+# Betas aligned to the alphabetically later allele of each key; eaf weighted by ancestry sample size.
+# SPARE GWAS stone formers and recurrences per ancestry (MR-MEGA N = 14,797).
+SPARE_N  <- c(EUR = 10503, AMR = 2758, AFR = 1348, EAS = 188)
+SPARE_EV <- c(EUR = 5380, AMR = 1187, AFR = 583, EAS = 69)
+rd_spare_meta <- function() {
+  d <- rbindlist(lapply(names(SPARE_N), function(a) rd_spare(a)[, n := SPARE_N[[a]]]))
+  d[, a2 := tstrsplit(key, ":", fixed = TRUE)[[3]]]
+  d <- d[is.finite(beta) & is.finite(se) & se > 0]
+  d[, `:=`(b = ifelse(ea == a2, beta, -beta), f = ifelse(ea == a2, eaf, 1 - eaf), w = 1 / se^2)]
+  d[, .(bp = bp[1], ea = a2[1], beta = sum(w * b) / sum(w), se = sqrt(1 / sum(w)),
+        eaf = sum(n * f) / sum(n), N = sum(n)), by = key]
+}
+# trans-ancestry SPARE as published (MR-MEGA). Its p is MR-MEGA's association test (it allows the
+# effect to differ along the axes of genetic ancestry), so the regional plot uses p, not beta/se.
+# beta (beta_0) is on the SPARE log-HR scale, sign flipped to "per effect allele" as rd_spare does.
+rd_mrmega <- function() {
+  d <- fread("data_ours/aou_spare_mrmega.region.tsv")
+  d[, .(key = key(position, alt, ref), bp = position, ea = alt, beta = -beta, se = se, eaf = eaf,
+        N = N, p = p)]
+}
+# pooled SPARE (all AoU stone formers, the primary recurrence GWAS), region extracted by 00_extract_region.sh
+# from spare_method_compare/spare_pooled_sumstats.txt.gz. beta and eaf refer to ALT (rs77924615: ALT = A).
+rd_pooled <- function() {
+  d <- fread("data_ours/aou_spare_pooled_export.region.tsv")
+  d[, .(key = key(position, ref, alt), bp = position, ea = alt, beta = beta, se = se, eaf = eaf, N = N, p = p)]
+}
+rd_occ <- function(cohort) {
+  d <- fread(sprintf("data_ours/occ_%s.region.tsv", cohort))
+  d[, .(key = key(POSITION, EA, NEA), bp = POSITION, ea = EA, beta = BETA, se = SE,
+        eaf = EAF, N = N)]
+}
+GWAS_SSF <- c("chromosome", "base_pair_location", "effect_allele", "other_allele", "beta",
+              "standard_error", "effect_allele_frequency", "p_value")
+rd_pub <- function(id, n) {
+  d <- fread(sprintf("data_public/%s.region.tsv", id), header = FALSE)
+  if (is.character(d$V1) && d$V1[1] == "chromosome") d <- d[-1]
+  setnames(d, 1:8, GWAS_SSF)
+  d <- d[, lapply(.SD, type.convert, as.is = TRUE), .SDcols = 1:8]
+  d[, .(key = key(base_pair_location, effect_allele, other_allele), bp = base_pair_location,
+        ea = effect_allele, beta = beta, se = standard_error, eaf = effect_allele_frequency,
+        N = n)]
+}
+rd_egfr <- function() {
+  d <- fread("data_public/GCST90103634.region.tsv")
+  ncol_n <- intersect(c("n", "N", "sample_size"), names(d))
+  d[, .(key = key(base_pair_location, effect_allele, other_allele), bp = base_pair_location,
+        ea = effect_allele, beta = beta, se = standard_error,
+        eaf = effect_allele_frequency,
+        N = if (length(ncol_n)) as.numeric(get(ncol_n[1])) else 1004040)]
+}
+
+TRAITS <- list(
+  rec_aou_pooled = list(d = rd_pooled(), type = "cc", s = 0.4, N = 14906,
+                        label = "Recurrence, AoU pooled SPARE"),
+  rec_aou_mrmega = list(d = rd_mrmega(), type = "cc", s = 0.4, N = 14797,
+                        label = "Recurrence, AoU trans-ancestry (SPARE, MR-MEGA)"),
+  rec_aou_meta   = list(d = rd_spare_meta(), type = "cc", s = 0.4, N = sum(SPARE_N),
+                        label = "Recurrence, AoU trans-ancestry (SPARE, fixed-effect meta)"),
+  rec_aou_eur    = list(d = rd_spare("EUR"), type = "cc", s = 0.4, N = 9000,
+                        label = "Recurrence, AoU EUR (SPARE)"),
+  rec_aou_amr    = list(d = rd_spare("AMR"), type = "cc", s = 0.4, N = 3000,
+                        label = "Recurrence, AoU AMR (SPARE)"),
+  occ_ukb_wgs    = list(d = rd_occ("ukb_wgs_eur"), type = "cc", s = 0.03,
+                        label = "Occurrence, UKB WGS EUR"),
+  occ_mvp_eur    = list(d = rd_occ("mvp_eur"), type = "cc", s = 0.05,
+                        label = "Occurrence, MVP EUR"),
+  occ_finngen    = list(d = rd_occ("finngen_r12"), type = "cc", s = 0.03,
+                        label = "Occurrence, FinnGen R12"),
+  occ_aou_eur    = list(d = rd_occ("aou_eur"), type = "cc", s = 0.05,
+                        label = "Occurrence, AoU EUR"),
+  umod_plasma    = list(d = rd_pub("GCST90471009", 47745), type = "quant",
+                        label = "Circulating uromodulin (UK Biobank)"),
+  umod_serum_ab  = list(d = rd_pub("GCST90129631", 13956), type = "quant",
+                        label = "Serum uromodulin (CHS, GCKD, KORA, LURIC, ORIGIN)"),
+  umod_serum_apt = list(d = rd_pub("GCST90129632", 18070), type = "quant",
+                        label = "Serum uromodulin, aptamer (ARIC, Fenland)"),
+  egfr           = list(d = rd_egfr(), type = "quant", label = "eGFR (CKDGen + UK Biobank)"),
+  uumod          = list(d = rd_pub("joseph2022_uumod", 29315), type = "quant",
+                        label = "Urine uromodulin (Joseph 2022)"),
+  uucr           = list(d = rd_pub("joseph2022_uucr", 29315), type = "quant",
+                        label = "Urine uromodulin/creatinine (Joseph 2022)"))
+for (nm in names(TRAITS)) {   # drop non-finite rows and any duplicated (multi-allelic) keys
+  d <- TRAITS[[nm]]$d[is.finite(beta) & is.finite(se) & se > 0 & is.finite(eaf)]
+  TRAITS[[nm]]$d <- d[!duplicated(key) & !key %in% key[duplicated(key)]]
+}
+```
+
+```{r ld}
+# LD reference: UK Biobank (PolyFun matrices, ~337,000 unrelated British-ancestry participants; converted by
+# 03_prep_ukb_ld_polyfun.py) for every LD-based analysis: regional-plot r2, annotation proxies,
+# conditional z, SuSiE, and the MR. The 1000G EUR dosages (g, dos) give the allele coding
+# that snp_at() aligns to and the 1000G sensitivity run of 07_cis_mr_panel.R.
+LO <- 20131010L; HI <- 20631010L
+# UMOD promoter signal, defined from the data: the SuSiE promoter credible set for circulating
+# uromodulin (UK Biobank LD; section 3). PROMOTER_LEAD, its highest-PIP variant, is the promoter instrument;
+# the other members and four literature promoter variants are sensitivity analyses.
+# The susie chunk checks that the credible set matches.
+PROMOTER_LEAD <- "rs12917707"
+PROMOTER_CS <- c(rs12917707 = 20356368L, rs12922822 = 20356323L, rs9933330 = 20355488L, rs13334589 = 20355137L)
+PROMOTER_BP <- c(PROMOTER_CS, rs4293393 = 20353266L, rs13329952 = 20355185L,
+                 rs12934455 = 20345959L, rs36060036 = 20350628L)
+PRO_LAB <- paste0(PROMOTER_LEAD, " (promoter)")
+g <- fread("data_public/kg_eur_region.gt.tsv", header = FALSE)
+setnames(g, 1:3, c("bp", "ref", "alt"))
+g <- g[bp >= LO & bp <= HI]
+gt_raw <- as.matrix(g[, -(1:3)])
+dos <- matrix(as.numeric(substr(gt_raw, 1, 1) == "1") + as.numeric(substr(gt_raw, 3, 3) == "1"),
+              nrow = nrow(gt_raw))
+g[, key := key(bp, ref, alt)]
+keep_g <- !duplicated(g$key) & apply(dos, 1, sd) > 0
+g <- g[keep_g]; dos <- dos[keep_g, , drop = FALSE]
+UKB_LD_DIR <- "data_public/ukb_ld_polyfun_region"
+ukb_pv <- fread(file.path(UKB_LD_DIR, "ukb_ld_umod_region.pvar"), skip = "#CHROM")
+setnames(ukb_pv, 1:5, c("chr", "bp", "id", "ref", "alt"))
+ukb_pv[, key := key(bp, ref, alt)]
+ukb_M <- matrix(readBin(file.path(UKB_LD_DIR, "ukb_ld_umod_region.ld.bin"), "numeric", n = nrow(ukb_pv)^2, size = 4),
+                nrow(ukb_pv))
+# correlations for the variants at positions bps, signed to the 1000G ALT allele that snp_at() codes to
+R_ukb <- function(bps) {
+  gg <- g[match(bps, bp)]
+  i <- match(key(gg$bp, gg$ref, gg$alt), ukb_pv$key)
+  stopifnot(!anyNA(i))
+  sg <- ifelse(ukb_pv$alt[i] == gg$alt, 1, -1)
+  ukb_M[i, i, drop = FALSE] * outer(sg, sg)
+}
+# z per UK Biobank ALT allele, on the UK Biobank variants in the window (i = row of ukb_M)
+zdat_ukb <- function(nm) {
+  d <- TRAITS[[nm]]$d[bp >= LO & bp <= HI]
+  pv <- ukb_pv[, .(key, bp, alt, i = .I)][!key %in% key[duplicated(key)]]
+  m <- merge(pv, d[, .(key, ea, beta, se, N)], by = "key")[order(i)]
+  m[, z := ifelse(ea == alt, 1, -1) * beta / se]
+  m[, .(key, bp, i, z, N)]
+}
+# r with rs77924615 for every UK Biobank variant (squared for the regional plot and the annotation)
+lead_i <- which(ukb_pv$bp == LEAD_BP)
+stopifnot(length(lead_i) == 1)
+r_lead <- setNames(ukb_M[, lead_i], ukb_pv$key)
+```
+
+## Regional association
+
+Regional association with r² to rs77924615 (UK Biobank LD) and a RefSeq Select gene track read through the UCSC REST API and cached in `data_public/`.
+
+```{r regional, fig.height=12, fig.width=8}
+# UCSC REST API reader (GRCh38), cached in data_public/; also used by the genehancer chunk
+ucsc <- function(track, start, end, file) {
+  f <- file.path("data_public", file)
+  if (!file.exists(f))
+    download.file(sprintf("https://api.genome.ucsc.edu/getData/track?genome=hg38;track=%s;chrom=chr16;start=%d;end=%d",
+                          track, start, end), f, quiet = TRUE)
+  x <- jsonlite::fromJSON(f)
+  as.data.table(if (!is.null(x[[track]])) x[[track]] else x[["chr16"]])
+}
+
+REG <- c("rec_aou_pooled", "occ_mvp_eur", "occ_ukb_wgs", "umod_plasma", "umod_serum_ab", "uumod", "egfr")   # pooled SPARE (primary recurrence GWAS); urine uromodulin, Joseph 2022 raw uUMOD
+reg <- rbindlist(lapply(REG, function(nm) {
+  d <- TRAITS[[nm]]$d[bp >= LO & bp <= HI]
+  d[, .(trait = TRAITS[[nm]]$label, bp, key,
+        mlp = if ("p" %in% names(d)) -log10(p) else -(pnorm(-abs(beta / se), log.p = TRUE) + log(2)) / log(10))]
+}))
+reg[, r2 := r_lead[key]^2]
+reg[, trait := factor(trait, levels = sapply(REG, function(n) TRAITS[[n]]$label))]
+ann <- data.table(bp = LEAD_BP, lab = "rs77924615")   # reference line: rs77924615 only
+XL <- c(LO, HI) / 1e6
+p_assoc <- ggplot(reg[order(!is.na(r2), r2)], aes(bp / 1e6, mlp, colour = r2)) +
+  geom_vline(data = ann, aes(xintercept = bp / 1e6), linetype = 2, colour = "grey50") +
+  geom_point(size = 0.9) +
+  scale_colour_viridis_c(name = expression(r^2 ~ "with rs77924615"), na.value = "grey80",
+                         limits = c(0, 1), option = "plasma", end = 0.9) +
+  facet_wrap(~trait, ncol = 1, scales = "free_y", strip.position = "top") +
+  scale_x_continuous(limits = XL, expand = expansion(0)) +
+  labs(x = NULL, y = expression(-log[10](p))) +
+  theme_bw(base_size = 10) +
+  theme(strip.text = element_text(hjust = 0), axis.text.x = element_blank(), axis.ticks.x = element_blank())
+
+# Gene track: RefSeq Select transcripts (one per gene) overlapping the window
+genes <- ucsc("ncbiRefSeqSelect", LO, HI, "ucsc_refseq_region.json")
+genes <- genes[!grepl("^(LOC|LINC)", name2)][order(txStart)]
+genes[, `:=`(s = pmax(txStart, LO), e = pmin(txEnd, HI))]
+# stack genes into rows so that neither the bodies nor the labels overlap
+pad <- 0.035 * (HI - LO); row_end <- numeric(0); genes[, row := NA_integer_]
+for (i in seq_len(nrow(genes))) {
+  r <- which(row_end < genes$s[i] - pad)[1]
+  if (is.na(r)) { r <- length(row_end) + 1L; row_end[r] <- -Inf }
+  genes$row[i] <- r; row_end[r] <- max(genes$e[i], (genes$s[i] + genes$e[i]) / 2 + pad)
+}
+exons <- genes[, .(xs = as.integer(strsplit(exonStarts, ",")[[1]]), xe = as.integer(strsplit(exonEnds, ",")[[1]])),
+               by = .(name2, row)][xe > LO & xs < HI]
+genes[, lab := sprintf("%s %s", name2, ifelse(strand == "+", "\u2192", "\u2190"))]
+p_genes <- ggplot(genes) +
+  geom_vline(data = ann, aes(xintercept = bp / 1e6), linetype = 2, colour = "grey50") +
+  geom_segment(aes(x = s / 1e6, xend = e / 1e6, y = -row, yend = -row), linewidth = 0.4, colour = "grey25") +
+  geom_rect(data = exons, aes(xmin = pmax(xs, LO) / 1e6, xmax = pmin(xe, HI) / 1e6,
+                              ymin = -row - 0.18, ymax = -row + 0.18),
+            fill = "grey25", colour = NA) +
+  # labels kept inside the window, on a white ground so the dashed lines do not run through them
+  geom_label(aes(x = pmin(pmax((s + e) / 2, LO + pad), HI - pad) / 1e6, y = -row - 0.45, label = lab,
+                 fontface = ifelse(name2 == "UMOD", "bold", "italic")),
+             size = 2.8, vjust = 1, fill = "white", label.size = 0, label.padding = unit(0.1, "lines")) +
+  scale_x_continuous(limits = XL, expand = expansion(0)) +
+  scale_y_continuous(limits = c(-max(genes$row) - 0.9, -0.6)) +
+  labs(x = "chr16 position (Mb, GRCh38)", y = "Genes") +
+  theme_bw(base_size = 10) +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), panel.grid = element_blank())
+
+patchwork::wrap_plots(p_assoc, p_genes, ncol = 1, heights = c(6, 0.35 + 0.35 * max(genes$row))) +
+  patchwork::plot_layout(guides = "collect") +
+  patchwork::plot_annotation(caption = paste(
+    "Dashed line: rs77924615. LD from UK Biobank (PolyFun).\nGenes: RefSeq Select (UCSC ncbiRefSeqSelect); arrows give the strand; LOC/LINC transcripts not shown.")) &
+  theme(legend.position = "bottom")
+```
+
+## Is rs77924615 the lead variant in each trait?
+
+Rank of rs77924615 among the variants of each trait. Writes `results/umod_region_leads.csv`.
+
+```{r leads}
+leads <- rbindlist(lapply(names(TRAITS), function(nm) {
+  d <- copy(TRAITS[[nm]]$d)[, z2 := (beta / se)^2][order(-z2)]
+  r <- d[bp == LEAD_BP]
+  data.table(trait = TRAITS[[nm]]$label, n_variants = nrow(d), top_bp = d$bp[1],
+             top_z = sqrt(d$z2[1]), rs77924615_z = if (nrow(r)) sqrt(r$z2[1]) else NA,
+             rs77924615_rank = if (nrow(r)) which(d$bp == LEAD_BP)[1] else NA)
+}))
+fwrite(leads, "results/umod_region_leads.csv")
+leads %>% gt() %>% gt_theme_espn() %>%
+  fmt_number(c(top_z, rs77924615_z), decimals = 2) %>%
+  fmt_number(n_variants, decimals = 0) %>%
+  cols_label(trait = "Trait", n_variants = "Variants", top_bp = "Top variant (bp)",
+             top_z = "Top |z|", rs77924615_z = "rs77924615 |z|", rs77924615_rank = "rs77924615 rank")
+```
+
+# 1. Kidney expression and annotation
+
+Kidney eQTL, open chromatin and enhancer annotation of rs77924615 and the UMOD promoter variants.
+
+## Kidney eQTL meta-analysis (Liu 2022): UMOD region
+
+UMOD and PDILT rows of the Liu et al. 2022 kidney eQTL meta-analysis (significant pairs only, q < 0.01; GRCh37; figshare 15183495).
+
+```{r kidney_eqtl}
+f_eq_all <- "data_public/Kidney_eQTL_Meta_S686_Significant.q0.01.txt.gz"
+f_eq     <- "data_public/kidney_eqtl_meta_umod_pdilt.sig.tsv"
+if (!file.exists(f_eq))
+  fwrite(fread(cmd = sprintf("gzcat %s | awk -F'\\t' 'NR==1 || $1==\"UMOD\" || $1==\"PDILT\"'", shQuote(f_eq_all))),
+         f_eq, sep = "\t")
+eq <- fread(f_eq)
+cat(sprintf("Significant kidney eQTL variants: UMOD %d, PDILT %d\n", eq[GeneSymbol == "UMOD", .N], eq[GeneSymbol == "PDILT", .N]))
+eq <- eq[GeneSymbol == "UMOD"][, `:=`(bp19 = as.integer(sub("^16:", "", SNP_POS)), z = Effect2ALT / SE)]
+setorder(eq, PVAL)[, rank := seq_len(.N)]
+KEY <- c(rs77924615 = "enhancer (our lead)", rs12917707 = "promoter", rs4293393 = "promoter",
+         rs13329952 = "promoter", rs12934455 = "promoter", rs36060036 = "promoter")
+KEY <- c(KEY, setNames("kidney eQTL lead", eq$RSID[1]))
+eq[RSID %in% names(KEY) | rank <= 5,
+   .(rank, RSID, role = KEY[RSID], bp19, REF, ALT, Direction, Effect2ALT, SE, PVAL)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(c(Effect2ALT, SE), decimals = 3) %>%
+  fmt(PVAL, fns = function(x) formatC(x, format = "e", digits = 1)) %>% fmt_integer(bp19) %>%
+  sub_missing(role, missing_text = "") %>%
+  cols_label(rank = "Rank", RSID = "Variant", role = "Role", bp19 = "Position (GRCh37)", Direction = "Studies (+/−/?)",
+             Effect2ALT = "β per ALT", PVAL = "p") %>%
+  tab_source_note("Direction: sign in each of the four contributing studies; ? = variant absent from that study.")
+cat(sprintf("Variants in the AoU EUR recurrence region file: %s, against %d significant UMOD eQTL variants.\n",
+            format(nrow(TRAITS$rec_aou_eur$d), big.mark = ","), nrow(eq)))
+```
+
+## Open chromatin by kidney cell type (snATAC peaks)
+
+Overlap of rs77924615 and the promoter variants with kidney snATAC peaks for 12 cell types (same figshare record; GRCh37).
+
+```{r snatac, fig.width = 9, fig.height = 6.5}
+d_atac <- "data_public/snatac/snATAC_Peaks_Each_CellType"
+if (!dir.exists(d_atac)) untar("data_public/snATAC_Peaks_Each_CellType.tar.gz", exdir = "data_public/snatac")
+CELL <- c(`PT-S1` = "Proximal tubule S1", `PT-S2` = "Proximal tubule S2", `PT-S3` = "Proximal tubule S3",
+          LOH = "Loop of Henle (TAL)", DCT = "Distal convoluted tubule", PC = "Collecting duct principal",
+          IC = "Intercalated", Podo = "Podocyte", Endo = "Endothelial", Stroma = "Stroma",
+          Immune = "Immune (myeloid)", Lymph = "Lymphocyte")
+peaks <- rbindlist(lapply(list.files(d_atac, pattern = "cluster\\.bed\\.gz$", full.names = TRUE), function(f)
+  fread(cmd = paste("gzcat", shQuote(f)), header = FALSE, select = 1:3, col.names = c("chr", "start", "end"))[
+    chr == "chr16" & end > 20330000 & start < 20420000][, cell := sub("\\.cluster\\.bed\\.gz$", "", basename(f))]))
+
+snp_pos <- eq[RSID %in% names(KEY), .(RSID, role = KEY[RSID], bp19)]
+ov <- peaks[snp_pos, on = .(start < bp19, end >= bp19), nomatch = NULL, .(RSID, cell = x.cell, width = x.end - x.start)]
+snp_pos[, open_in := sapply(RSID, function(r) {
+  x <- ov[RSID == r]; if (!nrow(x)) "none" else paste(CELL[intersect(names(CELL), x$cell)], collapse = ", ") })]
+snp_pos[, n_cells := sapply(RSID, function(r) uniqueN(ov[RSID == r, cell]))]
+setorder(snp_pos, -bp19)
+snp_pos[, .(RSID, role, bp19, n_cells, open_in)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_integer(bp19) %>%
+  cols_label(RSID = "Variant", role = "Role", bp19 = "Position (GRCh37)", n_cells = "Cell types (of 12)",
+             open_in = "Inside an snATAC peak in")
+
+# eQTL p-values above, cell-type peaks below, same GRCh37 axis
+trk <- copy(peaks)[, cell := factor(cell, rev(names(CELL)))]
+p1 <- ggplot(eq, aes(bp19 / 1e6, -log10(PVAL))) + geom_point(colour = "grey55", size = 1.8) +
+  geom_point(data = eq[RSID %in% names(KEY)], aes(colour = KEY[RSID]), size = 3) +
+  ggrepel::geom_text_repel(data = eq[RSID %in% names(KEY)], aes(label = RSID), size = 3, min.segment.length = 0) +
+  scale_colour_manual(values = c(`enhancer (our lead)` = "#C44E52", promoter = "#4C72B0", `kidney eQTL lead` = "#55A868")) +
+  coord_cartesian(xlim = c(20.33, 20.42)) +
+  labs(x = NULL, y = "−log10 p (UMOD kidney eQTL)", colour = NULL, title = "UMOD kidney eQTL (Liu 2022, significant variants only)") +
+  theme_minimal(base_size = 11) + theme(legend.position = "top")
+p2 <- ggplot(trk) + geom_rect(aes(xmin = start / 1e6, xmax = end / 1e6, ymin = as.numeric(cell) - 0.4,
+                                  ymax = as.numeric(cell) + 0.4), fill = "grey30") +
+  geom_vline(data = snp_pos, aes(xintercept = bp19 / 1e6, colour = role), linewidth = 0.4, alpha = 0.8) +
+  scale_colour_manual(values = c(`enhancer (our lead)` = "#C44E52", promoter = "#4C72B0", `kidney eQTL lead` = "#55A868"),
+                      guide = "none") +
+  scale_y_continuous(breaks = seq_along(levels(trk$cell)), labels = levels(trk$cell)) +
+  coord_cartesian(xlim = c(20.33, 20.42)) +
+  labs(x = "chr16 position (Mb, GRCh37); UMOD gene spans 20.344–20.368, transcribed right to left", y = NULL,
+       title = "snATAC peaks by kidney cell type") + theme_minimal(base_size = 11)
+patchwork::wrap_plots(p1, p2, ncol = 1, heights = c(1.1, 1))
+```
+
+## Annotated enhancers (GeneHancer, ENCODE cCREs)
+
+GeneHancer elements, ENCODE cCREs and the UMOD transcription start site from the UCSC REST API (GRCh38), with UK Biobank LD to rs77924615.
+
+```{r genehancer}
+# ucsc() is defined in the regional chunk
+gh   <- ucsc("geneHancerRegElements", 20330000L, 20420000L, "ucsc_genehancer_umod.json")
+ccre <- ucsc("encodeCcreCombined", 20330000L, 20420000L, "ucsc_ccre_umod.json")
+tss  <- ucsc("ncbiRefSeqSelect", 20330000L, 20380000L, "ucsc_refseq_umod.json")[name2 == "UMOD", txEnd]  # minus strand
+
+# GeneCards lists GH16J020360 and GH16J020384, which are not in the UCSC GeneHancer release;
+# their spans here are approximate (ID = start in kb, 1.5 kb assumed).
+gh <- rbind(gh[, .(id = name, start = chromStart, end = chromEnd, type = elementType, elite = eliteness == "Elite",
+                   source = evidenceSources, exact = TRUE)],
+            data.table(id = c("GH16J020360", "GH16J020384"), start = c(20360000L, 20384000L), end = c(20361500L, 20385500L),
+                       type = "Enhancer", elite = NA, source = "GeneCards only", exact = FALSE))
+GC7 <- c("GH16J020348", "GH16J020360", "GH16J020363", "GH16J020384", "GH16J020385", "GH16J020393", "GH16J020397")
+gh <- gh[id %in% GC7 | (start <= LEAD_BP + 5000 & end >= LEAD_BP - 5000)]
+r2 <- r_lead^2; ld_bp <- ukb_pv$bp
+gh[, `:=`(
+  dist_kb  = pmax(start - LEAD_BP, LEAD_BP - end, 0) / 1000,
+  tss_kb   = ((start + end) / 2 - tss) / 1000,          # + = upstream (UMOD is on the minus strand)
+  n_var    = sapply(seq_len(.N), function(i) sum(ld_bp >= start[i] & ld_bp <= end[i])),
+  max_r2   = sapply(seq_len(.N), function(i) { k <- ld_bp >= start[i] & ld_bp <= end[i]; if (any(k)) max(r2[k]) else NA_real_ }),
+  max_r2_500 = sapply(seq_len(.N), function(i) { k <- ld_bp >= start[i] - 500 & ld_bp <= end[i] + 500; if (any(k)) max(r2[k]) else NA_real_ }),
+  genecards = id %in% GC7)]
+setorder(gh, start)
+gh[, .(id, genecards, exact, type, start, end, tss_kb, dist_kb, n_var, max_r2, max_r2_500)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_integer(c(start, end)) %>% fmt_number(c(tss_kb, dist_kb), decimals = 1) %>%
+  fmt_number(c(max_r2, max_r2_500), decimals = 2) %>% sub_missing(everything(), missing_text = "–") %>%
+  cols_label(id = "GeneHancer", genecards = "In GeneCards' 7", exact = "Exact span", type = "Type", start = "Start",
+             end = "End", tss_kb = "kb upstream of TSS (− = downstream)", dist_kb = "kb from rs77924615", n_var = "UKB LD variants inside",
+             max_r2 = "Max r² inside", max_r2_500 = "Max r² ±500 bp") %>%
+  tab_source_note(sprintf("UMOD TSS (RefSeq Select NM_003361.4, minus strand) = %s. GeneCards measures from a TSS about 3.6 kb further upstream. rs77924615 = %s.",
+                          format(tss, big.mark = ","), format(LEAD_BP, big.mark = ",")))
+
+ccre[, dist := pmax(chromStart - LEAD_BP, LEAD_BP - chromEnd, 0)]
+ccre[order(dist)][1:4, .(cCRE = name, start = chromStart, end = chromEnd, class = sub("^\\S+ ", "", description), kb_from_lead = dist / 1000)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_integer(c(start, end)) %>% fmt_number(kb_from_lead, decimals = 1) %>%
+  cols_label(cCRE = "ENCODE cCRE", start = "Start", end = "End", class = "Class", kb_from_lead = "kb from rs77924615") %>%
+  tab_header(title = "Nearest ENCODE cCREs to rs77924615")
+
+prox <- data.table(bp = ld_bp, r2 = r2)[bp != LEAD_BP][order(-r2)][1:5]
+cat(sprintf("rs77924615 is %.1f kb upstream of the RefSeq UMOD TSS. Its best UK Biobank proxy has r2 = %.2f (position %s).\n",
+            (LEAD_BP - tss) / 1000, prox$r2[1], format(prox$bp[1], big.mark = ",")))
+```
+
+# 2. cis-Mendelian randomisation
+
+## Primary: instruments chosen from the uromodulin GWAS (Gkatzionis et al. 2023)
+
+Instruments are chosen from the exposure GWAS within ±250 kb by `07_cis_mr_panel.R` with UK Biobank LD. The primary estimate is LD-pruning at r² ≤ 0.1 with random-effects IVW for correlated variants; the other methods are sensitivity analyses.
+
+```{r cis_mr_panel}
+Sys.setenv(LD_SOURCE = "ukb", LD_DIR = "data_public/ukb_ld_polyfun_region")   # UK Biobank LD (PolyFun)
+cmr <- new.env(); sys.source(file.path(CODE_DIR, "07_cis_mr_panel.R"), envir = cmr)
+cmr$panel[, cell := ifelse(is.na(ratio), sub("CLR CI ", "", het), sprintf("%.2f (%.2f–%.2f)", ratio, lo, hi))][
+  , row := paste0(method, ", ", setting)][, row := sub(", \\d+ PCs", "", row)][
+  , out := sub(" \\(SPARE\\)", "", sub("Occurrence, |Recurrence, ", "", outcome))][
+  , out := paste0(ifelse(grepl("^Recurrence", outcome), "Recurrence: ", "Occurrence: "), out)] |>
+  dcast(row ~ out, value.var = "cell") |>
+  (\(d) d[match(unique(cmr$panel$row), row),
+           c("row", "Recurrence: AoU EUR", "Occurrence: MVP EUR", "Occurrence: UKB WGS EUR",
+             "Occurrence: AoU EUR", "Occurrence: FinnGen R12"), with = FALSE])() %>%
+  gt() %>% gt_theme_espn() %>% cols_label(row = "Method") %>%
+  tab_style(cell_text(weight = "bold"), cells_body(rows = row == "LD-pruning, r2 <= 0.1")) %>%
+  tab_header(title = "OR / HR per 1 SD genetically lower circulating uromodulin, EUR, UK Biobank LD") %>%
+  tab_source_note("Bold: primary estimate (LD-pruning at r² ≤ 0.1, random-effects IVW with correlated variants); recurrence is the primary outcome. All other rows are sensitivity analyses. CLR row: 95% confidence set from inverting the conditional likelihood ratio test (no point estimate). Heterogeneity, condition numbers, F statistics and the variants used: results/umod_cis_mr_panel_ukb.csv (1000G LD: results/umod_cis_mr_panel_1000g.csv).")
+```
+
+## Urinary uromodulin as the exposure
+
+The same panel with urinary uromodulin (Joseph et al. 2022; raw and indexed to creatinine) as the exposure.
+
+```{r cis_mr_panel_urine}
+urine_panel <- rbindlist(lapply(c("uumod", "uucr"), function(e) {
+  Sys.setenv(EXPOSURE = e); env <- new.env(); sys.source(file.path(CODE_DIR, "07_cis_mr_panel.R"), envir = env); env$panel
+}))
+Sys.setenv(EXPOSURE = "umod_plasma")
+urine_panel[, cell := ifelse(is.na(ratio), sub("CLR CI ", "", het), sprintf("%.2f (%.2f–%.2f)", ratio, lo, hi))][
+  , row := sub(", \\d+ PCs", "", paste0(method, ", ", setting))][
+  , out := paste0(ifelse(grepl("^Recurrence", outcome), "Recurrence: ", "Occurrence: "),
+                  sub(" \\(SPARE\\)", "", sub("Occurrence, |Recurrence, ", "", outcome)))] |>
+  dcast(exposure + row ~ out, value.var = "cell") |>
+  (\(d) d[order(exposure, match(row, unique(urine_panel$row))),
+           c("exposure", "row", "Recurrence: AoU EUR", "Occurrence: MVP EUR", "Occurrence: UKB WGS EUR",
+             "Occurrence: AoU EUR", "Occurrence: FinnGen R12"), with = FALSE])() %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>% cols_label(row = "Method") %>%
+  tab_style(cell_text(weight = "bold"), cells_body(rows = row == "LD-pruning, r2 <= 0.1")) %>%
+  tab_header(title = "OR / HR per 1 SD genetically lower urinary uromodulin (rank-normalised), EUR, UK Biobank LD") %>%
+  tab_source_note("Bold: the primary method applied to urine. Variants, heterogeneity and F statistics: results/umod_cis_mr_panel_ukb_uumod.csv and _uucr.csv.")
+```
+
+### 1000 Genomes LD (sensitivity)
+
+Reads the outputs of `EXPOSURE=uumod Rscript 07_cis_mr_panel.R` (and `uucr`), which use the 1000 Genomes EUR LD panel.
+
+```{r cis_mr_panel_urine_1000g}
+u1k <- rbindlist(lapply(c("uumod", "uucr"), function(e) fread(sprintf("results/umod_cis_mr_panel_1000g_%s.csv", e))), fill = TRUE)
+u1k[, cell := fifelse(is.na(ratio), sub("CLR CI |failed: .*", "", het), sprintf("%.2f (%.2f–%.2f)", ratio, lo, hi))]
+u1k[grepl("^failed", het), cell := "failed"]
+u1k[, row := sub(", \\d+ PCs", "", paste0(method, ", ", setting))][
+  , out := paste0(ifelse(grepl("^Recurrence", outcome), "Recurrence: ", "Occurrence: "),
+                  sub(" \\(SPARE\\)", "", sub("Occurrence, |Recurrence, ", "", outcome)))] |>
+  dcast(exposure + row ~ out, value.var = "cell") |>
+  (\(d) d[order(exposure, match(row, unique(u1k$row))),
+           c("exposure", "row", "Recurrence: AoU EUR", "Occurrence: MVP EUR", "Occurrence: UKB WGS EUR",
+             "Occurrence: AoU EUR", "Occurrence: FinnGen R12"), with = FALSE])() %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>% cols_label(row = "Method") %>%
+  tab_style(cell_text(weight = "bold"), cells_body(rows = row == "LD-pruning, r2 <= 0.1")) %>%
+  tab_header(title = "OR / HR per 1 SD genetically lower urinary uromodulin, EUR, 1000 Genomes LD") %>%
+  tab_source_note("Full tables: results/umod_cis_mr_panel_1000g_uumod.csv and _uucr.csv.")
+```
+
+## Lead-variant cis-MR (secondary): rs77924615
+
+Wald ratios with rs77924615 as the only instrument (second-order delta-method SEs), per SD genetically lower uromodulin, including the AoU individual-level Cox estimates from `aou/notebooks/15_umod.ipynb`. Writes `results/umod_mr_wald.csv`.
+
+```{r mr}
+at_lead <- function(nm) {
+  d <- TRAITS[[nm]]$d[bp == LEAD_BP & key == key(LEAD_BP, "A", "G")]
+  if (!nrow(d)) return(NULL)
+  data.table(trait = nm, beta_A = ifelse(d$ea == "A", 1, -1) * d$beta, se = d$se)
+}
+# Individual-level AoU Cox estimates per copy of A (15_umod section 4, uncapped intervals, WGS stone cohort):
+#   EUR: PWP gap-time Cox (stratified by event number, clustered on participant), EAU + PC1-4 adjusted;
+#   all ancestries: the same model, fixed-effect meta-analysis of the per-ancestry fits (15_umod has no
+#   pooled PC-adjusted model); any-event gap-time Cox (one baseline hazard), EAU-adjusted, EUR (15_umod has
+#   no PC-adjusted any-event model).
+anc_fit  <- fread("data_ours/umod_ancestry_models_aou.csv")[fitted == TRUE]
+anc_meta <- fread("data_ours/umod_ancestry_meta_aou.csv")
+indiv <- rbind(
+  anc_fit[ancestry == "eur" & model == "PWP + EAU + PC1-4", .(trait = "rec_aou_eur_pwp_pc", hr, lo, hi)],
+  anc_meta[model == "PWP + EAU + PC1-4", .(trait = "rec_aou_all_pwp_pc", hr = fe_hr, lo = fe_lo, hi = fe_hi)],
+  anc_fit[ancestry == "eur" & model == "AG + EAU", .(trait = "rec_aou_eur_any_eau", hr, lo, hi)])
+indiv[, label := c("Recurrence, AoU EUR (PWP gap-time Cox, EAU + PC1-4)",
+                   "Recurrence, AoU all ancestries (PWP gap-time Cox, EAU + PC1-4; meta)",
+                   "Recurrence, AoU EUR (any-event gap-time Cox, EAU-adjusted)")]
+indiv[, `:=`(beta_A = log(hr), se = (log(hi) - log(lo)) / (2 * qnorm(0.975)))]
+stopifnot(nrow(indiv) == 3)
+
+exposures <- c("umod_plasma", "umod_serum_ab", "uumod", "uucr")
+outcomes  <- rbind(
+  rbindlist(lapply(c("rec_aou_meta", "rec_aou_eur", "rec_aou_amr", "occ_ukb_wgs", "occ_mvp_eur",
+                     "occ_finngen", "occ_aou_eur"), function(nm)
+    at_lead(nm)[, label := TRAITS[[nm]]$label])),
+  indiv[, .(trait, beta_A, se, label)])
+mr <- rbindlist(lapply(exposures, function(ex) {
+  x <- at_lead(ex)
+  outcomes[, .(exposure = TRAITS[[ex]]$label, outcome = label, bx = x$beta_A, sx = x$se,
+               by = beta_A, sy = se)]
+}))
+# Wald ratio per SD LOWER uromodulin (bx entered as -bx) from MendelianRandomization::mr_ivw:
+# with one variant IVW is the Wald ratio; weights = "delta" gives second-order delta-method SEs.
+suppressPackageStartupMessages(library(MendelianRandomization))
+mr <- cbind(mr, rbindlist(lapply(seq_len(nrow(mr)), function(i) {
+  f <- mr_ivw(mr_input(bx = -mr$bx[i], bxse = mr$sx[i], by = mr[["by"]][i], byse = mr$sy[i]),
+              weights = "delta", model = "fixed")
+  data.table(theta = f@Estimate, se_theta = f@StdError, p = f@Pvalue,
+             ratio = exp(f@Estimate), lo = exp(f@CILower), hi = exp(f@CIUpper))
+})))
+fwrite(mr, "results/umod_mr_wald.csv")
+
+mr[, .(exposure, outcome, ratio, lo, hi, p)] %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>%
+  fmt_number(c(ratio, lo, hi), decimals = 2) %>%
+  fmt(p, fns = function(x) ifelse(x < 0.001, formatC(x, format = "e", digits = 1), sprintf("%.3f", x))) %>%
+  cols_merge(c(ratio, lo, hi), pattern = "{1} ({2}–{3})") %>%
+  cols_label(outcome = "Outcome", ratio = "OR / HR (95% CI)", p = "p") %>%
+  tab_style(cell_text(weight = "bold"),
+            cells_body(rows = exposure == TRAITS$umod_plasma$label & outcome == TRAITS$rec_aou_meta$label)) %>%
+  tab_source_note("Secondary (lead-variant) analysis. Bold: main lead-variant estimate (circulating uromodulin, AoU trans-ancestry SPARE recurrence). The primary MR estimate is the multi-variant analysis above.")
+```
+
+```{r mr_forest, fig.height=5, fig.width=8}
+mr[exposure == TRAITS$umod_plasma$label] %>%
+  mutate(outcome = fct_rev(fct_inorder(outcome)),
+         type = if_else(str_starts(outcome, "Recurrence"), "Recurrence (HR)", "Occurrence (OR)")) %>%
+  ggplot(aes(ratio, outcome, xmin = lo, xmax = hi, colour = type)) +
+  geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(size = 0.4) +
+  scale_x_log10() + scale_colour_manual(values = c("#1b7837", "#762a83"), name = NULL) +
+  labs(x = "OR / HR per 1 SD genetically lower circulating uromodulin, UK Biobank (log scale)", y = NULL) +
+  theme_bw(base_size = 10) + theme(legend.position = "bottom")
+```
+
+## Two-instrument cis-MR (sensitivity): adding the promoter signal
+
+rs77924615 plus one promoter variant: joint effects from summary statistics and UK Biobank LD, IVW with correlated variants and Cochran's Q. Writes `results/umod_mr_two_instrument.csv`.
+
+```{r mr_two_instrument}
+# Two-instrument cis-MR: rs77924615 (enhancer) + one promoter SNP, UK Biobank LD.
+# Both SNPs are coded per 1000G ALT allele; R is their UK Biobank correlation, signed to the same alleles.
+#   joint effects (as COJO, from marginal beta/se and R): b_j = se * (R^-1 z), se_j = se * sqrt(diag(R^-1))
+#   per-SNP Wald ratio = joint b_Y / joint b_X (per SD LOWER uromodulin: bx entered as -bx)
+#   combined estimate: IVW with correlated variants (MendelianRandomization, marginal betas + R),
+#   fixed effect; Cochran's Q (1 df) tests whether the two SNPs give the same ratio.
+# European outcomes and exposures only (European LD).
+suppressPackageStartupMessages(library(MendelianRandomization))
+# LD: R_ukb() from the ld chunk (UK Biobank).
+snp_at <- function(nm, bps) {
+  d <- merge(g[bp %in% bps, .(key, bp, alt)], TRAITS[[nm]]$d[, .(key, ea, beta, se)], by = "key")
+  if (nrow(d) != length(bps)) return(NULL)
+  d[, b := ifelse(ea == alt, 1, -1) * beta][match(bps, bp), .(bp, b, se)]
+}
+joint <- function(d, R) {
+  Ri <- solve(R)
+  data.table(bp = d$bp, bj = d$se * as.vector(Ri %*% (d$b / d$se)), sej = d$se * sqrt(diag(Ri)))
+}
+MR2_EXP <- c("umod_plasma", "umod_serum_ab", "uumod", "uucr")
+MR2_OUT <- c("rec_aou_eur", "occ_mvp_eur", "occ_ukb_wgs", "occ_aou_eur", "occ_finngen")
+mr2 <- rbindlist(lapply(names(PROMOTER_BP), function(ps) {
+  bps <- c(LEAD_BP, PROMOTER_BP[[ps]])
+  R <- R_ukb(bps)
+  rbindlist(lapply(MR2_EXP, function(ex) rbindlist(lapply(MR2_OUT, function(oc) {
+    x <- snp_at(ex, bps); y <- snp_at(oc, bps)
+    if (is.null(x) || is.null(y)) return(NULL)
+    xj <- joint(x, R); yj <- joint(y, R)
+    w <- lapply(1:2, function(k) mr_ivw(mr_input(bx = -xj$bj[k], bxse = xj$sej[k], by = yj$bj[k], byse = yj$sej[k]),
+                                        weights = "delta", model = "fixed"))
+    f <- mr_ivw(mr_input(bx = -x$b, bxse = x$se, by = y$b, byse = y$se, correlation = R), model = "fixed")
+    data.table(promoter_snp = ps, r = R[1, 2], exposure = TRAITS[[ex]]$label, outcome = TRAITS[[oc]]$label,
+               zx_enh = xj$bj[1] / xj$sej[1], zx_pro = xj$bj[2] / xj$sej[2],
+               theta_enh = w[[1]]@Estimate, se_enh = w[[1]]@StdError,
+               theta_pro = w[[2]]@Estimate, se_pro = w[[2]]@StdError,
+               theta_ivw = f@Estimate, se_ivw = f@StdError, p_ivw = f@Pvalue,
+               Q = f@Heter.Stat[1], p_Q = f@Heter.Stat[2])
+  }))))
+}))
+mr2[, `:=`(ratio_enh = exp(theta_enh), ratio_pro = exp(theta_pro), ratio_ivw = exp(theta_ivw),
+           ratio_ivw_lo = exp(theta_ivw - qnorm(0.975) * se_ivw), ratio_ivw_hi = exp(theta_ivw + qnorm(0.975) * se_ivw))]
+fwrite(mr2, "results/umod_mr_two_instrument.csv")
+.ci <- function(t, s) sprintf("%.2f (%.2f–%.2f)", exp(t), exp(t - qnorm(0.975) * s), exp(t + qnorm(0.975) * s))
+.pf <- function(x) ifelse(x < 0.001, formatC(x, format = "e", digits = 1), sprintf("%.3f", x))   # p_fmt is defined in section 5
+mr2[promoter_snp == PROMOTER_LEAD, .(exposure, outcome, enh = .ci(theta_enh, se_enh), pro = .ci(theta_pro, se_pro),
+                                   ivw = .ci(theta_ivw, se_ivw), p_ivw = .pf(p_ivw), p_Q = .pf(p_Q))] %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>%
+  cols_label(outcome = "Outcome", enh = "rs77924615 (enhancer)", pro = PRO_LAB,
+             ivw = "Both, IVW", p_ivw = "p", p_Q = "Heterogeneity p") %>%
+  tab_header(title = "OR / HR per 1 SD genetically lower uromodulin (urine: rank-normalised), from each instrument and both") %>%
+  tab_source_note("Joint (mutually conditional) effects from summary statistics and UK Biobank LD; delta-method SEs for the single-SNP ratios; fixed-effect IVW with correlated variants for both. Other promoter SNPs: results/umod_mr_two_instrument.csv.")
+```
+
+### Enhancer and promoter instruments across uromodulin measures
+
+Ratio of the enhancer and promoter joint effects on each uromodulin measure, and ratio of the two causal estimates for each outcome.
+
+```{r mr2_compartment}
+R2 <- R_ukb(c(LEAD_BP, PROMOTER_BP[[PROMOTER_LEAD]]))
+bx_ratio <- rbindlist(lapply(MR2_EXP, function(ex) {
+  x <- snp_at(ex, c(LEAD_BP, PROMOTER_BP[[PROMOTER_LEAD]])); xj <- joint(x, R2)
+  data.table(exposure = TRAITS[[ex]]$label, bx_enh = xj$bj[1], bx_pro = xj$bj[2],
+             z_enh = xj$bj[1] / xj$sej[1], z_pro = xj$bj[2] / xj$sej[2])
+}))[, enh_to_pro := bx_enh / bx_pro]
+th_ratio <- dcast(mr2[promoter_snp == PROMOTER_LEAD, .(exposure, outcome = sub(" \\(SPARE\\)", "", outcome),
+                                                      v = sprintf("%.2f (p_het %s)", theta_enh / theta_pro, .pf(p_Q)))],
+                  exposure ~ outcome, value.var = "v")
+merge(bx_ratio[, .(exposure, z_enh, z_pro, enh_to_pro)], th_ratio, by = "exposure", sort = FALSE) %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(c(z_enh, z_pro), decimals = 1) %>% fmt_number(enh_to_pro, decimals = 2) %>%
+  cols_label(exposure = "Exposure", z_enh = "Joint z, enhancer", z_pro = "Joint z, promoter",
+             enh_to_pro = "Enhancer:promoter effect on uromodulin") %>%
+  tab_spanner("θ enhancer / θ promoter (log scale)", columns = -c(exposure, z_enh, z_pro, enh_to_pro)) %>%
+  tab_source_note(sprintf("Joint (mutually conditional) effects, rs77924615 + %s, UK Biobank LD. 1 = the two instruments give the same causal estimate.", PROMOTER_LEAD))
+```
+
+## STROBE-MR reporting
+
+Instrument strength (F, R²), variant-outcome associations, Steiger directionality and heterogeneity across ancestries for the STROBE-MR checklist (Skrivankova et al. 2021). Writes `results/umod_mr_instrument_strength.csv` and `results/umod_mr_outcome_associations.csv`.
+
+```{r strobe_mr}
+# STROBE-MR items 11a, 12a, 12b, 13c and 10c: the associations behind each ratio, instrument
+# strength, directionality and heterogeneity across ancestries. Uses at_lead and outcomes (mr
+# chunk), snp_at, joint, MR2_OUT and mr2 (mr_two_instrument chunk).
+#   F = (beta / se)^2; R2 = F / (F + N - 2)   (scale-free, so it also works for the urine GWAS)
+#   outcome R2 on the liability scale: 2f(1-f)b^2 / (2f(1-f)b^2 + v), v = pi^2/3 (logistic) or
+#   pi^2/6 (Cox, extreme-value errors); approximate Steiger test on the two correlations
+EXP_N <- c(umod_plasma = 47745, umod_serum_ab = 13956, uumod = 29315, uucr = 29315)
+eaf_A <- function(nm) TRAITS[[nm]]$d[bp == LEAD_BP & key == key(LEAD_BP, "A", "G"), ifelse(ea == "A", eaf, 1 - eaf)]
+inst <- rbindlist(lapply(names(EXP_N), function(ex) {
+  x <- at_lead(ex); z2 <- (x$beta_A / x$se)^2
+  data.table(nm = ex, exposure = TRAITS[[ex]]$label, n = EXP_N[[ex]], eaf = eaf_A(ex),
+             beta = x$beta_A, se = x$se, F = z2, R2 = z2 / (z2 + EXP_N[[ex]] - 2))
+}))
+
+# outcome samples: participants / cases (occurrence) or stone formers / recurrences (recurrence)
+OUT_INFO <- data.table(
+  trait = c("rec_aou_meta", "rec_aou_eur", "rec_aou_amr", "occ_ukb_wgs", "occ_mvp_eur", "occ_finngen", "occ_aou_eur"),
+  n = c(sum(SPARE_N), SPARE_N[["EUR"]], SPARE_N[["AMR"]], 11344 + 468977, 33224 + 401930, 12999 + 486185, 21145 + 279706),
+  events = c(sum(SPARE_EV), SPARE_EV[["EUR"]], SPARE_EV[["AMR"]], 11344, 33224, 12999, 21145),
+  scale = c(rep("log-HR", 3), rep("log-OR", 4)))
+oc <- merge(outcomes[trait %in% OUT_INFO$trait], OUT_INFO, by = "trait", sort = FALSE)
+oc[, eaf := sapply(trait, eaf_A)]
+oc[, `:=`(p = 2 * pnorm(-abs(beta_A / se)),
+          R2y = { vg <- 2 * eaf * (1 - eaf) * beta_A^2; vg / (vg + ifelse(scale == "log-HR", pi^2 / 6, pi^2 / 3)) })]
+px <- inst[nm == "umod_plasma"]
+oc[, `:=`(R2x = px$R2, steiger_z = (atanh(sqrt(px$R2)) - atanh(sqrt(R2y))) / sqrt(1 / (px$n - 3) + 1 / (n - 3)))]
+oc[, steiger_p := 2 * pnorm(-abs(steiger_z))]
+# the same test for the urinary exposures
+for (ex in c("uumod", "uucr")) {
+  pe <- inst[nm == ex]
+  oc[, paste0("steiger_z_", ex) := (atanh(sqrt(pe$R2)) - atanh(sqrt(R2y))) / sqrt(1 / (pe$n - 3) + 1 / (n - 3))]
+}
+
+# heterogeneity of the rs77924615 recurrence association across the SPARE ancestries
+spare_lead <- rbindlist(lapply(names(SPARE_N), function(a) {
+  d <- rd_spare(a)[bp == LEAD_BP & key == key(LEAD_BP, "A", "G")]
+  data.table(ancestry = a, b = ifelse(d$ea == "A", 1, -1) * d$beta, se = d$se)
+}))
+spare_het <- spare_lead[, { w <- 1 / se^2; bf <- sum(w * b) / sum(w); Q <- sum(w * (b - bf)^2)
+  .(k = .N, Q = Q, p_Q = pchisq(Q, .N - 1, lower.tail = FALSE), I2 = max(0, (Q - (.N - 1)) / Q))}]
+
+fwrite(inst[, -"nm"], "results/umod_mr_instrument_strength.csv")
+fwrite(oc[, .(outcome = label, n, events, scale, eaf, beta_A, se, p, R2y, R2x, steiger_z, steiger_p,
+              steiger_z_uumod, steiger_p_uumod = 2 * pnorm(-abs(steiger_z_uumod)),
+              steiger_z_uucr, steiger_p_uucr = 2 * pnorm(-abs(steiger_z_uucr)))],
+       "results/umod_mr_outcome_associations.csv")
+
+inst[, .(exposure, n, eaf, beta, se, F, R2)] %>%
+  gt() %>% gt_theme_espn() %>%
+  fmt_integer(c(n, F)) %>% fmt_number(c(eaf, beta, se), decimals = 3) %>% fmt_number(R2, decimals = 3) %>%
+  cols_label(exposure = "Exposure GWAS", n = "N", eaf = "EAF (A)", beta = "Beta per A", se = "SE",
+             F = "F", R2 = "R²") %>%
+  tab_header(title = "STROBE-MR 11a / 12a: rs77924615 and each exposure") %>%
+  tab_source_note("Circulating (UK Biobank): UKB-PPP Olink NPX measured in plasma, inverse-rank normalised (Loya 2025, as Sun 2023), so beta is per SD. Serum: rank-based inverse-normal residuals after adjustment for age, sex and eGFR (Li 2022), so roughly per SD. Urine: inverse-normal transformed before the GWAS (Joseph 2022), so per SD of rank-normalised urinary uromodulin. F = (beta/SE)²; R² = F / (F + N − 2). Conditional F in the two-instrument model (UK Biobank LD; rs77924615 | rs12917707): circulating 2,186, serum 679, urine 76, urine/creatinine 77; rs12917707 | rs77924615: 2,852, 597, 107, 168.")
+```
+
+```{r strobe_outcomes}
+oc[, .(outcome = label, n, events, eaf, beta_A, se, p = .pf(p), R2y, steiger_z_uumod, steiger_z_uucr, steiger_z)] %>%
+  gt() %>% gt_theme_espn() %>%
+  fmt_integer(c(n, events)) %>%
+  fmt_number(c(eaf, beta_A, se), decimals = 3) %>%
+  fmt_scientific(R2y, decimals = 1) %>% fmt_number(c(steiger_z_uumod, steiger_z_uucr, steiger_z), decimals = 1) %>%
+  cols_label(outcome = "Outcome GWAS", n = "N", events = "Cases / recurrences", eaf = "EAF (A)",
+             beta_A = "log OR / log HR per A", se = "SE", p = "p", R2y = "R² (liability)", steiger_z_uumod = "Steiger z, urine", steiger_z_uucr = "Steiger z, urine/creatinine", steiger_z = "Steiger z, circulating") %>%
+  tab_header(title = "STROBE-MR 11a / 13c: rs77924615 and each outcome") %>%
+  tab_source_note(sprintf("Recurrence N = stone formers, events = recurrences (SPARE GWAS). Steiger z compares the variance explained in the exposure (urine R² = %.3f, urine/creatinine %.3f, circulating %.2f) with that in stone liability; positive z = the variant acts on uromodulin first.", inst[nm == "uumod", R2], inst[nm == "uucr", R2], px$R2))
+```
+
+```{r strobe_scatter, fig.height=3.4, fig.width=10}
+# STROBE-MR 11d: variant-outcome against variant-exposure (joint effects, rs77924615 + the promoter lead),
+# circulating uromodulin, with the two-instrument IVW slope through the origin
+R_pro <- R_ukb(c(LEAD_BP, PROMOTER_BP[[PROMOTER_LEAD]]))
+sc <- rbindlist(lapply(MR2_OUT, function(oc) {
+  bps <- c(LEAD_BP, PROMOTER_BP[[PROMOTER_LEAD]])
+  xj <- joint(snp_at("umod_plasma", bps), R_pro); yj <- joint(snp_at(oc, bps), R_pro)
+  data.table(outcome = TRAITS[[oc]]$label, snp = c("rs77924615 (enhancer)", PRO_LAB),
+             bx = -xj$bj, sx = xj$sej, by = yj$bj, sy = yj$sej,
+             slope = mr2[promoter_snp == PROMOTER_LEAD & exposure == TRAITS$umod_plasma$label &
+                           outcome == TRAITS[[oc]]$label, theta_ivw])
+}))
+sc[bx < 0, `:=`(bx = -bx, by = -by)]   # orient each SNP to its uromodulin-lowering allele
+sc[, outcome := factor(outcome, unique(outcome))]
+ggplot(sc, aes(bx, by, colour = snp)) +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_abline(aes(intercept = 0, slope = slope), linetype = 2, colour = "grey30") +
+  geom_errorbar(aes(ymin = by - 1.96 * sy, ymax = by + 1.96 * sy), width = 0) +
+  geom_errorbar(aes(xmin = bx - 1.96 * sx, xmax = bx + 1.96 * sx), width = 0, orientation = "y") +
+  geom_point(size = 2) +
+  facet_wrap(~ outcome, nrow = 1) +
+  expand_limits(x = 0, y = 0) +
+  scale_colour_manual(values = setNames(c("#b2182b", "#2166ac"), c("rs77924615 (enhancer)", PRO_LAB)), name = NULL) +
+  labs(x = "SD lower circulating uromodulin per allele (joint effect)",
+       y = "log OR / log HR per allele (joint effect)") +
+  theme_bw(base_size = 9) + theme(legend.position = "bottom", strip.text = element_text(size = 7))
+```
+
+# 3. Colocalisation
+
+## Single-signal coloc.abf
+
+coloc.abf over ±250 kb for each trait pair (p12 = 1e-5 and 5e-6). Writes `results/umod_coloc.csv`.
+
+```{r coloc_abf}
+cdat <- function(nm, keys) {
+  t <- TRAITS[[nm]]; d <- t$d[match(keys, t$d$key)]
+  out <- list(beta = d$beta, varbeta = d$se^2, snp = d$key, position = d$bp,
+              MAF = pmin(d$eaf, 1 - d$eaf), type = t$type)
+  if (t$type == "cc") { out$s <- t$s; out$N <- if (!is.null(t$N)) t$N else max(d$N, na.rm = TRUE) }
+  else out$N <- max(d$N, na.rm = TRUE)
+  out
+}
+PAIRS <- list(c("rec_aou_eur", "umod_plasma"), c("rec_aou_eur", "umod_serum_ab"),
+              c("rec_aou_eur", "egfr"), c("rec_aou_eur", "occ_ukb_wgs"),
+              c("rec_aou_eur", "occ_mvp_eur"), c("rec_aou_eur", "occ_finngen"),
+              c("occ_ukb_wgs", "umod_plasma"), c("occ_mvp_eur", "umod_plasma"),
+              c("occ_finngen", "umod_plasma"), c("occ_ukb_wgs", "egfr"),
+              c("occ_mvp_eur", "egfr"), c("umod_plasma", "egfr"),
+              c("rec_aou_eur", "uumod"), c("rec_aou_eur", "uucr"), c("occ_ukb_wgs", "uumod"),
+              c("occ_mvp_eur", "uumod"), c("occ_finngen", "uumod"), c("uumod", "umod_plasma"),
+              c("uumod", "egfr"))
+co <- rbindlist(lapply(PAIRS, function(p) {
+  # +/- 250 kb (LO-HI), as every other regional analysis
+  k <- intersect(TRAITS[[p[1]]]$d[bp >= LO & bp <= HI, key], TRAITS[[p[2]]]$d[bp >= LO & bp <= HI, key])
+  k <- k[is.finite(cdat(p[1], k)$MAF) & cdat(p[1], k)$MAF > 0.005 & cdat(p[2], k)$MAF > 0.005]
+  rbindlist(lapply(c(1e-5, 5e-6), function(p12) {
+    r <- suppressWarnings(suppressMessages(coloc.abf(cdat(p[1], k), cdat(p[2], k), p12 = p12)))
+    s <- r$summary; res <- as.data.table(r$results); top <- res[order(-SNP.PP.H4)][1]
+    data.table(trait1 = TRAITS[[p[1]]]$label, trait2 = TRAITS[[p[2]]]$label, p12 = p12,
+               nsnps = s[["nsnps"]], H0 = s[["PP.H0.abf"]], H1 = s[["PP.H1.abf"]],
+               H2 = s[["PP.H2.abf"]], H3 = s[["PP.H3.abf"]], H4 = s[["PP.H4.abf"]],
+               top_shared = top$snp, top_shared_PP = top$SNP.PP.H4,
+               rs77924615_PP_H4 = res[snp == key(LEAD_BP, "A", "G"), SNP.PP.H4][1])
+  }))
+}))
+fwrite(co, "results/umod_coloc.csv")
+co[p12 == 1e-5][, H4_H3H4 := H4 / (H3 + H4)][
+  , .(trait1, trait2, nsnps, H1, H3, H4, H4_H3H4, top_shared, top_shared_PP)] %>%
+  gt() %>% gt_theme_espn() %>%
+  fmt_number(c(H1, H3, H4, H4_H3H4, top_shared_PP), decimals = 2) %>%
+  cols_label(trait1 = "Trait 1", trait2 = "Trait 2", nsnps = "SNPs", H4_H3H4 = "H4/(H3+H4)",
+             top_shared = "Top shared variant", top_shared_PP = "Its PP") %>%
+  tab_source_note("p12 = 1e-5. Results with p12 = 5e-6 are in results/umod_coloc.csv.")
+```
+
+## Multi-signal: SuSiE-RSS + coloc.susie
+
+SuSiE-RSS (L = 5) with UK Biobank LD over ±250 kb, regularised for LD mismatch, then coloc.susie. Writes `results/umod_susie_cs.csv`, `results/umod_susie_cs_members.csv` and `results/umod_coloc_susie.csv`.
+
+```{r susie}
+NMAX <- c(rec_aou_eur = 9000, rec_aou_amr = 3000)
+n_of <- function(nm, d) if (nm %in% names(NMAX)) NMAX[[nm]] else max(d$N, na.rm = TRUE)
+
+# UK Biobank LD: zdat_ukb(), ukb_M from the ld chunk
+SUSIE_TRAITS <- c("umod_plasma", "umod_serum_ab", "egfr", "occ_ukb_wgs",
+                  "occ_mvp_eur", "occ_finngen", "occ_aou_eur", "rec_aou_eur", "uumod", "uucr")
+fits <- list(); cs_rows <- list()
+for (nm in SUSIE_TRAITS) {
+  d <- zdat_ukb(nm); bps <- d$bp
+  R <- ukb_M[d$i, d$i, drop = FALSE]
+  # LD mismatch between the GWAS and the reference: estimate s and regularise R towards the identity by s,
+  # the approach for out-of-sample LD in SuSiE-RSS (Zou et al. 2022, eqs 23-24). Without this the meta-analysed
+  # traits with the largest s (eGFR 0.22, urine 0.11) gave spurious single-variant sets.
+  s_mis <- estimate_s_rss(d$z, R, n = n_of(nm, d))           # method "null-mle": Zou et al. 2022, eq. 24
+  # large inconsistencies (allele flips, mixed samples) are not fixed by regularising: count them with the
+  # conditional-distribution diagnostic of the same paper (logLR > 2 and |z| > 2 flags a variant)
+  kr <- kriging_rss(d$z, R, n = n_of(nm, d))$conditional_dist
+  n_flag <- sum(kr$logLR > 2 & abs(kr$z) > 2)
+  R <- (1 - s_mis) * R + s_mis * diag(nrow(R))
+  f <- tryCatch(susie_rss(z = d$z, R = R, n = n_of(nm, d), L = 5,
+                          max_iter = 500, coverage = 0.95, min_abs_corr = 0.5),
+                error = function(e) { message(nm, ": ", conditionMessage(e)); NULL })
+  if (is.null(f)) next
+  names(f$pip) <- d$key
+  colnames(f$alpha) <- colnames(f$lbf_variable) <- colnames(f$mu) <- colnames(f$mu2) <- d$key
+  fits[[nm]] <- f
+  cs <- f$sets$cs
+  for (j in seq_along(cs)) {
+    v <- cs[[j]]; lead <- v[which.max(f$pip[v])]
+    cs_rows[[length(cs_rows) + 1]] <- data.table(
+      trait = TRAITS[[nm]]$label, cs = names(cs)[j], size = length(v),
+      lead_bp = bps[lead], lead_pip = f$pip[lead],
+      contains_rs77924615 = LEAD_BP %in% bps[v],
+      pip_rs77924615 = sum(f$pip[bps == LEAD_BP]),
+      contains_promoter = any(PROMOTER_BP %in% bps[v]), n_var = length(bps), s_mismatch = s_mis, n_flag = n_flag)
+  }
+  if (!length(cs)) cs_rows[[length(cs_rows) + 1]] <- data.table(
+    trait = TRAITS[[nm]]$label, cs = "none", size = NA, lead_bp = NA, lead_pip = NA,
+    contains_rs77924615 = NA, pip_rs77924615 = sum(f$pip[bps == LEAD_BP]),
+    contains_promoter = NA, n_var = length(bps), s_mismatch = s_mis, n_flag = n_flag)
+}
+cs_tab <- rbindlist(cs_rows); fwrite(cs_tab, "results/umod_susie_cs.csv")
+fwrite(rbindlist(lapply(names(fits), function(nm) {          # every credible-set member, for section 4
+  f <- fits[[nm]]; d <- zdat_ukb(nm)
+  rbindlist(lapply(names(f$sets$cs), function(cs) { v <- f$sets$cs[[cs]]
+    data.table(trait = nm, cs = cs, id = ukb_pv$id[d$i[v]], bp = d$bp[v], pip = f$pip[v]) }))
+})), "results/umod_susie_cs_members.csv")
+# the promoter signal used in sections 2 and 4 is defined by this circulating uromodulin credible set
+pcs <- local({ f <- fits$umod_plasma; d <- zdat_ukb("umod_plasma")
+  v <- Filter(function(v) PROMOTER_BP[[PROMOTER_LEAD]] %in% d$bp[v], f$sets$cs)[[1]]
+  list(bp = d$bp[v], lead = d$bp[v][which.max(f$pip[v])]) })
+stopifnot(setequal(pcs$bp, PROMOTER_CS), pcs$lead == PROMOTER_BP[[PROMOTER_LEAD]])
+cs_tab %>% gt(groupname_col = "trait") %>% gt_theme_espn() %>%
+  fmt_number(c(lead_pip, pip_rs77924615, s_mismatch), decimals = 2) %>%
+  cols_label(cs = "Credible set", size = "Size", lead_bp = "Lead (bp)", lead_pip = "Lead PIP",
+             contains_rs77924615 = "Has rs77924615", pip_rs77924615 = "rs77924615 PIP",
+             contains_promoter = "Has promoter SNP", n_var = "Variants", s_mismatch = "LD mismatch (s)",
+             n_flag = "Flagged variants") %>%
+  tab_source_note("UK Biobank LD (PolyFun), regularised by s. s: estimate_s_rss (maximum likelihood under the null; Zou et al. 2022), the inconsistency between the z-scores and the LD reference (0 = consistent). Flagged variants: kriging_rss logLR > 2 and |z| > 2, possible allele flips.")
+```
+
+```{r coloc_susie}
+PAIRS_S <- list(c("occ_ukb_wgs", "umod_plasma"), c("occ_mvp_eur", "umod_plasma"),
+                c("occ_finngen", "umod_plasma"), c("occ_aou_eur", "umod_plasma"),
+                c("occ_ukb_wgs", "umod_serum_ab"), c("occ_mvp_eur", "umod_serum_ab"),
+                c("occ_ukb_wgs", "egfr"), c("occ_mvp_eur", "egfr"),
+                c("umod_plasma", "egfr"), c("rec_aou_eur", "umod_plasma"),
+                c("rec_aou_eur", "occ_mvp_eur"), c("occ_ukb_wgs", "uumod"),
+                c("occ_mvp_eur", "uumod"), c("occ_aou_eur", "uumod"), c("occ_finngen", "uumod"),
+                c("uumod", "umod_plasma"), c("uumod", "egfr"), c("rec_aou_eur", "uumod"),
+                c("occ_mvp_eur", "uucr"), c("uucr", "umod_plasma"))
+co_s <- rbindlist(lapply(PAIRS_S, function(p) {
+  if (!all(p %in% names(fits))) return(NULL)
+  if (!length(fits[[p[1]]]$sets$cs) || !length(fits[[p[2]]]$sets$cs)) return(
+    data.table(trait1 = TRAITS[[p[1]]]$label, trait2 = TRAITS[[p[2]]]$label,
+               note = "no credible set in one trait -- see coloc.abf"))
+  r <- tryCatch(coloc.susie(fits[[p[1]]], fits[[p[2]]]), error = function(e) NULL)
+  if (is.null(r)) return(NULL)
+  as.data.table(r$summary)[, .(trait1 = TRAITS[[p[1]]]$label, trait2 = TRAITS[[p[2]]]$label,
+                               hit1, hit2, H3 = PP.H3.abf, H4 = PP.H4.abf, note = "")]
+}), fill = TRUE)
+fwrite(co_s, "results/umod_coloc_susie.csv")
+co_s %>% gt() %>% gt_theme_espn() %>% fmt_number(c(H3, H4), decimals = 2) %>%
+  sub_missing(missing_text = "") %>%
+  cols_label(trait1 = "Trait 1", trait2 = "Trait 2", hit1 = "Signal 1", hit2 = "Signal 2",
+             note = "") %>%
+  tab_source_note("Signals are pos:allele:allele (GRCh38). rs77924615 = 20381010:A:G.")
+```
+
+## Urinary uromodulin (Joseph 2022)
+
+coloc.susie and lead-variant MR results that involve urinary uromodulin.
+
+```{r urine_summary}
+co_s[grepl("Urine uromodulin \\(", trait1) | grepl("Urine uromodulin \\(", trait2)][
+  hit1 == key(LEAD_BP, "A", "G") | hit2 == key(LEAD_BP, "A", "G")][H4 > 0.5] %>%
+  .[, .(trait1, trait2, hit1, hit2, H4)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(H4, decimals = 3) %>%
+  cols_label(trait1 = "Trait 1", trait2 = "Trait 2", hit1 = "Signal 1", hit2 = "Signal 2") %>%
+  tab_header(title = "coloc.susie: signals involving rs77924615 with H4 > 0.5, urine uromodulin pairs")
+mr[grepl("Urine", exposure), .(exposure, outcome, ratio, lo, hi, p)] %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>%
+  fmt_number(c(ratio, lo, hi), decimals = 2) %>%
+  fmt(p, fns = function(x) ifelse(x < 0.001, formatC(x, format = "e", digits = 1), sprintf("%.3f", x))) %>%
+  cols_merge(c(ratio, lo, hi), pattern = "{1} ({2}–{3})") %>%
+  cols_label(outcome = "Outcome", ratio = "OR / HR per SD lower urine uromodulin (95% CI)", p = "p") %>%
+  tab_source_note("Joseph 2022 inverse-normal transformed uUMOD and uUCR before the GWAS, so effects are per SD of rank-normalised urinary uromodulin.")
+```
+
+# 4. Conditional analysis
+
+## Summary statistics
+
+Two-SNP joint model from marginal z and UK Biobank LD: z<sub>1|2</sub> = (z<sub>1</sub> − r·z<sub>2</sub>) / √(1 − r²). Writes `results/umod_conditional_sumstats.csv`.
+
+```{r conditional}
+cond <- rbindlist(lapply(c("rec_aou_eur", "occ_ukb_wgs", "occ_mvp_eur", "occ_aou_eur",
+                           "occ_finngen", "umod_plasma", "umod_serum_ab", "egfr", "uumod", "uucr"), function(nm) {
+  rbindlist(lapply(names(PROMOTER_BP), function(ps) {
+    bps <- c(LEAD_BP, PROMOTER_BP[[ps]])
+    x <- snp_at(nm, bps); if (is.null(x)) return(NULL)      # per 1000G ALT allele (snp_at, section 2)
+    z1 <- list(z = x$b[1] / x$se[1]); z2 <- list(z = x$b[2] / x$se[2])
+    r <- R_ukb(bps)[1, 2]                                     # UK Biobank LD, signed to the same alleles
+    data.table(trait = TRAITS[[nm]]$label, promoter_snp = ps, r = r, r2 = r^2,
+               z_rs77924615 = z1$z, z_promoter = z2$z,
+               z_rs77924615_cond = (z1$z - r * z2$z) / sqrt(1 - r^2),
+               z_promoter_cond = (z2$z - r * z1$z) / sqrt(1 - r^2))
+  }))
+}))
+cond[, `:=`(p_rs77924615_cond = 2 * pnorm(-abs(z_rs77924615_cond)),
+            p_promoter_cond = 2 * pnorm(-abs(z_promoter_cond)))]
+fwrite(cond, "results/umod_conditional_sumstats.csv")
+cond[promoter_snp == PROMOTER_LEAD, .(trait, r2, z_rs77924615, z_rs77924615_cond, z_promoter, z_promoter_cond)] %>%
+  gt() %>% gt_theme_espn() %>%
+  fmt_number(-trait, decimals = 2) %>%
+  cols_label(trait = "Trait", r2 = "r²", z_rs77924615 = "z rs77924615",
+             z_rs77924615_cond = paste("|", PROMOTER_LEAD), z_promoter = paste("z", PROMOTER_LEAD),
+             z_promoter_cond = "| rs77924615") %>%
+  tab_source_note("UK Biobank LD. Other promoter SNPs: results/umod_conditional_sumstats.csv. Signs are per 1000G ALT allele.")
+```
+
+## All competing signals
+
+Competing signals are the other SuSiE credible sets for circulating uromodulin and the GWAS Catalog associations at p < 5 × 10⁻⁸ for prespecified traits (`05_parse_gwas_catalog_region.py`) not captured by a credible set. Signals with r² > 0.1 with rs77924615 enter a joint conditional model with it; each lead is replaced in turn by every other member of its credible set.
+
+```{r competing_signals}
+fp <- fits$umod_plasma; dp <- zdat_ukb("umod_plasma")
+sets <- lapply(fp$sets$cs, function(v) dp$i[v][order(-fp$pip[v])])     # rows of ukb_M, lead first
+own <- which(vapply(sets, function(s) lead_i %in% s, logical(1)))
+comp <- setNames(sets[-own], ukb_pv$id[vapply(sets[-own], `[`, 1L, 1L)])
+pip_of <- setNames(fp$pip, dp$i)
+r2 <- function(a, b) ukb_M[a, b, drop = FALSE]^2
+
+# GWAS Catalog: assign to a credible set (r2 >= 0.8 with any member), clump the rest at r2 > 0.1
+cat_gw <- fread("data_public/gwas_catalog_umod_region/associations_gw.tsv")
+cat_v <- cat_gw[, .(p = min(p), traits = paste(sort(unique(unlist(strsplit(trait_group, "; ")))), collapse = "; "),
+                    n_assoc = .N, n_papers = uniqueN(pubmed_id)), by = .(id = rsid)]
+cat_v[, i := match(id, ukb_pv$id)]
+all_sets <- c(list(rs77924615 = sets[[own]]), comp)
+best <- t(vapply(cat_v$i, function(k) vapply(all_sets, function(s) max(r2(k, s)), 0), numeric(length(all_sets))))
+cat_v[, `:=`(set = ifelse(apply(best, 1, max) >= 0.8, names(all_sets)[max.col(best, "first")], NA_character_),
+             r2_set = apply(best, 1, max), r2_rs77924615 = r2(i, lead_i)[, 1])]
+setorder(cat_v, p)
+left <- cat_v[is.na(set), i]; extra <- integer()
+while (length(left)) { l <- left[1]; extra <- c(extra, l); left <- left[r2(l, left)[1, ] <= 0.1] }
+cat_v[is.na(set), clump := ukb_pv$id[extra][vapply(i, function(k) which(r2(k, extra)[1, ] > 0.1)[1], 1L)]]
+fwrite(cat_v[, .(id, bp = ukb_pv$bp[i], p, traits, n_assoc, n_papers, set, r2_set, r2_rs77924615, clump)],
+       "results/umod_gwas_catalog_assigned.csv")
+
+leads <- c(vapply(comp, `[`, 1L, 1L), setNames(extra, ukb_pv$id[extra]))
+signals <- data.table(signal = names(leads), i = unname(leads),
+                      source = c(rep("SuSiE credible set", length(comp)), rep("GWAS Catalog only", length(extra))),
+                      size = c(lengths(comp), rep(NA_integer_, length(extra))),
+                      pip = c(pip_of[as.character(vapply(comp, `[`, 1L, 1L))], rep(NA_real_, length(extra))))
+signals[, `:=`(bp = ukb_pv$bp[i], dist_kb = (LEAD_BP - ukb_pv$bp[i]) / 1000, r2 = r2(i, lead_i)[, 1])]
+signals[, approach := ifelse(r2 > 0.1, "joint conditional", "direct comparison")]
+fwrite(signals, "results/umod_competing_signals.csv")
+
+# z of variant t given the variants C (all on the UK Biobank ALT allele): (z_t - r_tC R_CC^-1 z_C) / sqrt(1 - r_tC R_CC^-1 r_Ct)
+zcond <- function(z, idx, t, C) {
+  if (!length(C)) return(z[[t]])
+  R <- ukb_M[idx, idx, drop = FALSE]; dimnames(R) <- list(idx, idx)
+  b <- solve(R[C, C, drop = FALSE], R[C, t])
+  (z[[t]] - sum(b * unlist(z[C]))) / sqrt(1 - sum(R[t, C] * b))
+}
+COND_TRAITS <- c("rec_aou_eur", "occ_ukb_wgs", "occ_mvp_eur", "occ_aou_eur", "occ_finngen",
+                 "umod_plasma", "umod_serum_ab", "egfr", "uumod", "uucr")
+joint_one <- function(nm, use) {            # use: named row indices of the competing variants
+  d <- zdat_ukb(nm); z <- setNames(as.list(d$z), d$i)
+  have <- use[as.character(use) %in% names(z)]
+  hi <- have[r2(have, lead_i)[, 1] > 0.1]
+  t <- as.character(lead_i); C <- as.character(hi)
+  list(z = z[[t]], z_cond = if (t %in% names(z)) zcond(z, c(lead_i, hi), t, C) else NA_real_,
+       n_used = length(hi), missing = paste(setdiff(names(use), names(have)), collapse = ", "),
+       hi = hi, lo = have[r2(have, lead_i)[, 1] <= 0.1], zz = z)
+}
+joint <- rbindlist(lapply(COND_TRAITS, function(nm) {
+  j <- joint_one(nm, leads)
+  # sensitivity: each lead replaced in turn by every other member of its credible set
+  alt <- unlist(lapply(names(comp), function(s) lapply(comp[[s]][-1], function(m) {
+    u <- leads; u[[s]] <- m; joint_one(nm, u)$z_cond })))
+  data.table(trait = TRAITS[[nm]]$label, z_rs77924615 = j$z, z_cond_all = j$z_cond,
+             cond_on = paste(names(j$hi), collapse = ", "), n_cond = j$n_used,
+             z_cond_min = if (length(alt)) min(c(alt, j$z_cond), na.rm = TRUE) else NA_real_,
+             z_cond_max = if (length(alt)) max(c(alt, j$z_cond), na.rm = TRUE) else NA_real_,
+             direct = paste(sprintf("%s z = %.1f", names(j$lo), unlist(j$zz[as.character(j$lo)])), collapse = "; "),
+             not_in_gwas = j$missing)
+}))
+joint[, p_cond_all := 2 * pnorm(-abs(z_cond_all))]
+fwrite(joint, "results/umod_conditional_joint.csv")
+
+signals[, .(signal, source, size, pip, bp, dist_kb, r2, approach)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(c(pip, r2), decimals = 2) %>% fmt_number(dist_kb, decimals = 1) %>%
+  sub_missing(missing_text = "") %>%
+  cols_label(signal = "Competing signal (lead)", source = "Source", size = "Credible-set size", pip = "Lead PIP",
+             bp = "Position (GRCh38)", dist_kb = "kb from rs77924615", r2 = "UKB r² with rs77924615",
+             approach = "Test") %>%
+  tab_header(title = "Competing signals in the UMOD window") %>%
+  tab_source_note(sprintf("GWAS Catalog: %d variants with p < 5e-8 for the prespecified traits; %d captured by a credible set (%d by rs77924615's). Assignments: results/umod_gwas_catalog_assigned.csv.",
+                          nrow(cat_v), sum(!is.na(cat_v$set)), sum(cat_v$set %in% "rs77924615")))
+joint[, .(trait, z_rs77924615, z_cond_all, z_cond_min, z_cond_max, n_cond, direct)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(c(z_rs77924615, z_cond_all, z_cond_min, z_cond_max), decimals = 2) %>%
+  cols_merge(c(z_cond_min, z_cond_max), pattern = "{1} to {2}") %>%
+  cols_label(trait = "Trait", z_rs77924615 = "z rs77924615", z_cond_all = "| all correlated competing signals",
+             z_cond_min = "Range, other set members", n_cond = "Signals conditioned on",
+             direct = "Low-LD signals (marginal z)") %>%
+  tab_source_note("UK Biobank LD; z per UK Biobank ALT allele (rs77924615: G, so the A allele's z has the opposite sign). Full table: results/umod_conditional_joint.csv.")
+```
+
+# 5. AoU individual-level evidence
+
+Aggregate outputs of `aou/notebooks/15_umod.ipynb` (AoU v9 WGS stone cohort), read from `data_ours/`.
+
+```{r aou_helpers}
+aou <- function(f) {
+  d <- fread(file.path("data_ours", f))
+  # 15_umod labels EUR "EUR (primary)" for its own analysis plan, not the MR here, so drop the tag
+  if ("population" %in% names(d)) d[, population := sub(" (primary)", "", population, fixed = TRUE)]
+  d
+}
+p_fmt <- function(x) ifelse(is.na(x), "–", ifelse(x < 0.001, formatC(x, format = "e", digits = 1), sprintf("%.3f", x)))
+gt_hr <- function(g, est = "hr", lo = "lo", hi = "hi", dec = 3, lab = "HR (95% CI)", sep = "–") {
+  g %>% fmt_number(all_of(c(est, lo, hi)), decimals = dec) %>%
+    cols_merge(all_of(c(est, lo, hi)), pattern = paste0("{1} ({2}", sep, "{3})")) %>%
+    cols_label(!!est := lab)
+}
+POP <- c("EUR", "AFR", "AMR", "All ancestries (ancestry-adjusted)")
+```
+
+## 5.1 Recurrence by genotype
+
+```{r aou_locus}
+aou("locus_chr16_20381010_descriptive_aou.csv")[
+  , .(population, genotype = c("GG", "AG", "AA")[allele_n + 1], participants, intervals, events,
+      pct_eau_high, km5 = 100 * km5)] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>%
+  fmt_integer(c(participants, intervals, events)) %>% fmt_number(c(pct_eau_high, km5), decimals = 1) %>%
+  cols_label(genotype = "Genotype", participants = "Participants", intervals = "Intervals",
+             events = "Recurrences", pct_eau_high = "EAU high risk (%)", km5 = "5-yr recurrence (%)")
+
+aou("locus_chr16_20381010_models_aou.csv")[term == "dosage"][, .(population, model, hr, lo, hi, p = p_fmt(p))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>%
+  cols_label(model = "Model", p = "p")
+```
+
+```{r aou_mcf, fig.width = 7, fig.height = 4.5}
+aou("locus_chr16_20381010_mcf_aou.csv")[, genotype := factor(c("GG", "AG", "AA")[allele_n + 1], c("GG", "AG", "AA"))] %>%
+  ggplot(aes(time, est, colour = genotype, fill = genotype)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.12, colour = NA) + geom_step(linewidth = 0.8) +
+  scale_colour_manual(values = c(GG = "#4C72B0", AG = "#DD8452", AA = "#C44E52"), aesthetics = c("colour", "fill")) +
+  labs(x = "Years since index stone", y = "Mean cumulative recurrences", colour = "rs77924615", fill = "rs77924615",
+       title = "Mean cumulative function, EUR") + theme_minimal(base_size = 12)
+```
+
+## 5.2 Conditional on the promoter signal and the other competing signals
+
+```{r aou_ld}
+aou("umod_conditional_ld_aou.csv")[, .(population, pair = paste(snp1, "/", snp2), r2)] %>%
+  dcast(pair ~ population, value.var = "r2") %>%
+  setcolorder(c("pair", intersect(POP, names(.)))) %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(-pair, decimals = 2) %>%
+  cols_label(pair = "SNP pair") %>% tab_header(title = "LD (r²) between rs77924615 and each promoter SNP or competing signal")
+```
+
+```{r aou_cond}
+cm <- aou("umod_conditional_models_aou.csv")[model == "Cox, per-event stratified, EAU-adjusted"]
+cm[, promoter := sub("rs77924615 \\+ ", "", pair)]
+cm[, .(population, promoter, fit, term = ifelse(term == "rs77924615", "rs77924615", "promoter"), hr, lo, hi, p)] %>%
+  dcast(population + promoter ~ fit + term, value.var = c("hr", "lo", "hi", "p")) %>%
+  .[, population := factor(population, POP)] %>% setorder(population, promoter) %>%
+  .[, .(population, promoter,
+        a_hr = hr_alone_rs77924615, a_lo = lo_alone_rs77924615, a_hi = hi_alone_rs77924615,
+        j_hr = hr_joint_rs77924615, j_lo = lo_joint_rs77924615, j_hi = hi_joint_rs77924615, j_p = p_fmt(p_joint_rs77924615),
+        pa_hr = hr_alone_promoter, pa_lo = lo_alone_promoter, pa_hi = hi_alone_promoter,
+        pj_hr = hr_joint_promoter, pj_lo = lo_joint_promoter, pj_hi = hi_joint_promoter, pj_p = p_fmt(p_joint_promoter))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>%
+  gt_hr("a_hr", "a_lo", "a_hi", lab = "rs77924615 alone") %>%
+  gt_hr("j_hr", "j_lo", "j_hi", lab = "rs77924615 | promoter") %>%
+  gt_hr("pa_hr", "pa_lo", "pa_hi", lab = "Promoter alone") %>%
+  gt_hr("pj_hr", "pj_lo", "pj_hi", lab = "Promoter | rs77924615") %>%
+  cols_label(promoter = "Second SNP", j_p = "p", pj_p = "p") %>%
+  tab_source_note("HR per ALT allele of each SNP (A for rs77924615). rs76621572 and rs7192797 are the competing signals correlated with rs77924615 in UK Biobank (r² > 0.1; section 4); the rest are promoter SNPs. \"Promoter\" columns refer to the second SNP. Any-event models: data_ours/umod_conditional_models_aou.csv.")
+```
+
+### Joint model with all competing signals correlated with rs77924615
+
+rs77924615, one promoter credible-set member, rs76621572 and rs7192797 in one model; the promoter variant is swapped through the four credible-set members (15_umod section 3b).
+
+```{r aou_cond_multi}
+mm <- aou("umod_conditional_multi_aou.csv")[model == "Cox, per-event stratified, EAU-adjusted"]
+mm[, `:=`(population = factor(population, POP),
+          term = factor(ifelse(term == promoter_variant & term != "rs77924615", "promoter", term),
+                        c("rs77924615", "promoter", "rs76621572", "rs7192797")))]
+mm[fit == "joint"] %>%
+  dcast(population + promoter_variant ~ term, value.var = c("hr", "lo", "hi", "p")) %>%
+  merge(mm[fit == "alone" & term == "rs77924615", .(population, promoter_variant, a_hr = hr, a_lo = lo, a_hi = hi)],
+        by = c("population", "promoter_variant")) %>%
+  setorder(population, promoter_variant) %>%
+  .[, .(population, promoter_variant, a_hr, a_lo, a_hi,
+        e_hr = hr_rs77924615, e_lo = lo_rs77924615, e_hi = hi_rs77924615, e_p = p_fmt(p_rs77924615),
+        pr_hr = hr_promoter, pr_lo = lo_promoter, pr_hi = hi_promoter,
+        v1_hr = hr_rs76621572, v1_lo = lo_rs76621572, v1_hi = hi_rs76621572,
+        v2_hr = hr_rs7192797, v2_lo = lo_rs7192797, v2_hi = hi_rs7192797)] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>%
+  gt_hr("a_hr", "a_lo", "a_hi", lab = "rs77924615 alone") %>%
+  gt_hr("e_hr", "e_lo", "e_hi", lab = "rs77924615, joint") %>%
+  gt_hr("pr_hr", "pr_lo", "pr_hi", lab = "Promoter, joint") %>%
+  gt_hr("v1_hr", "v1_lo", "v1_hi", lab = "rs76621572, joint") %>%
+  gt_hr("v2_hr", "v2_lo", "v2_hi", lab = "rs7192797, joint") %>%
+  cols_label(promoter_variant = "Promoter variant", e_p = "p") %>%
+  tab_header(title = "rs77924615 conditional on the promoter, rs76621572 and rs7192797 together") %>%
+  tab_source_note("PWP gap-time Cox, EAU-adjusted, HR per ALT allele (A for rs77924615). rs12917707 is the promoter credible-set lead. Any-event models: data_ours/umod_conditional_multi_aou.csv.")
+```
+
+## 5.3 Per-ancestry estimates and meta-analysis
+
+```{r aou_ancestry, fig.width = 7, fig.height = 4}
+am <- aou("umod_ancestry_models_aou.csv")[model == "PWP + EAU" & fitted == TRUE]
+mt <- aou("umod_ancestry_meta_aou.csv")[model == "PWP + EAU"]
+fp <- rbind(am[, .(label = sprintf("%s (n = %s)", toupper(ancestry), format(participants, big.mark = ",")), hr, lo, hi, kind = "ancestry")],
+            mt[, .(label = "Fixed-effect meta", hr = fe_hr, lo = fe_lo, hi = fe_hi, kind = "meta")],
+            mt[, .(label = "Random-effects meta", hr = re_hr, lo = re_lo, hi = re_hi, kind = "meta")])
+fp[, label := factor(label, rev(label))]
+ggplot(fp, aes(hr, label, shape = kind)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_errorbarh(aes(xmin = lo, xmax = hi), height = 0.2) + geom_point(size = 3) +
+  scale_shape_manual(values = c(ancestry = 15, meta = 18), guide = "none") + scale_x_log10() +
+  labs(x = "HR per copy of A (log scale)", y = NULL, title = "Recurrence, PWP + EAU, by genetic ancestry") +
+  theme_minimal(base_size = 12)
+
+mt[, .(model, k, fe_hr, fe_lo, fe_hi, fe_p = p_fmt(fe_p), re_hr, re_lo, re_hi, re_p = p_fmt(re_p),
+       I2 = 100 * I2, Q_p = p_fmt(Q_p))] %>%
+  gt() %>% gt_theme_espn() %>% gt_hr("fe_hr", "fe_lo", "fe_hi", lab = "Fixed effect") %>%
+  gt_hr("re_hr", "re_lo", "re_hi", lab = "Random effects") %>% fmt_number(I2, decimals = 0) %>%
+  cols_label(model = "Model", k = "Ancestries", fe_p = "p", re_p = "p", I2 = "I² (%)", Q_p = "Q p")
+```
+
+## 5.4 Confounding and eGFR mediation
+
+```{r aou_sens}
+aou("umod_sensitivity_models_aou.csv")[, .(population, set, model, participants, events, hr, lo, hi, p = p_fmt(p))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>% fmt_integer(c(participants, events)) %>%
+  cols_label(set = "Intervals", model = "Adjustment", participants = "Participants", events = "Recurrences", p = "p")
+
+aou("umod_genotype_egfr_aou.csv")[, .(population, outcome, n, beta, lo = beta - 1.96 * se, hi = beta + 1.96 * se, p = p_fmt(p))] %>%
+  gt() %>% gt_theme_espn() %>% gt_hr("beta", lab = "Per copy of A (95% CI)", dec = 2) %>% fmt_integer(n) %>%
+  cols_label(population = "Population", outcome = "Outcome", n = "n", p = "p")
+
+aou("umod_egfr_mediation_aou.csv")[, .(population, participants, events, hr_total, hr_direct,
+                                     pm = 100 * prop_mediated, pm_lo = 100 * prop_lo, pm_hi = 100 * prop_hi, boot_B)] %>%
+  gt() %>% gt_theme_espn() %>% fmt_number(c(hr_total, hr_direct), decimals = 3) %>%
+  gt_hr("pm", "pm_lo", "pm_hi", lab = "Mediated by eGFR, % (95% CI)", dec = 1) %>% fmt_integer(c(participants, events)) %>%
+  cols_label(population = "Population", participants = "Participants", events = "Recurrences",
+             hr_total = "HR total", hr_direct = "HR direct", boot_B = "Bootstrap B")
+```
+
+## 5.4b Removing people with urinary tract infection
+
+The EAU-adjusted PWP model refitted after excluding or censoring on urinary tract infection or pyelonephritis, in participants with infection only, and with a genotype × infection interaction (15_umod section 6b).
+
+```{r aou_uti}
+f_uti <- "data_ours/umod_uti_sensitivity_aou.csv"
+if (file.exists(f_uti)) {
+  aou("umod_uti_sensitivity_aou.csv")[, .(population, analysis, participants, events, hr, lo, hi, p = p_fmt(p))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>% fmt_integer(c(participants, events)) %>%
+    sub_missing(everything(), missing_text = "–") %>%
+    cols_label(analysis = "Analysis", participants = "Participants", events = "Recurrences", p = "p") %>%
+    tab_source_note("HR per copy of A; the interaction row is the ratio of HRs (with vs without infection ever).")
+} else {
+  cat("Pending: run 15_umod section 6b on the AoU workbench and collect 15_umod.")
+}
+```
+
+### Mediation by infection (15_umod section 6c)
+
+Infection as a time-varying mediator, lagged 30 days (0 days as a sensitivity analysis).
+
+```{r aou_uti_med}
+f_um <- "data_ours/umod_uti_mediation_aou.csv"
+if (file.exists(f_um)) {
+  um <- aou("umod_uti_mediation_aou.csv")
+  .ci3 <- function(h, l, u) sprintf("%.3f (%.3f–%.3f)", h, l, u)
+  um[, .(population, lag = paste(lag_days, "days"), participants, participants_infected,
+         a = .ci3(hr_a, a_lo, a_hi), total = .ci3(hr_total, total_lo, total_hi),
+         direct = .ci3(hr_direct, direct_lo, direct_hi), infection = .ci3(hr_infection, infection_lo, infection_hi),
+         mediated = sprintf("%.0f%% (%.0f%% to %.0f%%)", 100 * prop_mediated, 100 * prop_lo, 100 * prop_hi))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>% fmt_integer(c(participants, participants_infected)) %>%
+    sub_missing(everything(), missing_text = "<20") %>%
+    cols_label(lag = "Lag", participants = "Participants", participants_infected = "Infected in follow-up",
+               a = "A → first infection, HR", total = "Total effect, HR", direct = "Direct effect, HR",
+               infection = "Infection → recurrence, HR", mediated = "Proportion mediated (95% CI)")
+} else {
+  cat("Pending: run 15_umod section 6c on the AoU workbench and collect 15_umod.")
+}
+```
+
+### Recurrent UTI (15_umod sections 6f and 8c)
+
+Recurrent UTI as a risk factor for, and mediator of, stone recurrence, and its association with rs77924615 in stone formers and in the whole WGS cohort.
+
+```{r aou_ruti_rec}
+if (file.exists("data_ours/umod_ruti_recurrence_aou.csv")) {
+  aou("umod_ruti_recurrence_aou.csv")[, .(population, lag = paste(lag_days, "days"), analysis, term,
+                                         participants, events, hr, lo, hi, p = p_fmt(p))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>% fmt_integer(c(participants, events)) %>%
+    sub_missing(everything(), missing_text = "<20") %>%
+    cols_label(lag = "Lag", analysis = "Model", term = "Term", participants = "Participants",
+               events = "Recurrences", p = "p") %>%
+    tab_header(title = "Recurrence and recurrent UTI (15_umod 6f)") %>%
+    tab_source_note("ruti_tv: recurrent UTI (time-varying); inf_tv: any UTI/pyelonephritis (time-varying). The interaction rows give the HR per copy of A before and after recurrent UTI, and their ratio.")
+} else cat("Pending: run 15_umod section 6f on the AoU workbench and collect 15_umod.")
+```
+
+```{r aou_ruti_med}
+if (file.exists("data_ours/umod_ruti_mediation_aou.csv")) {
+  aou("umod_ruti_mediation_aou.csv")[, .(population, lag = paste(lag_days, "days"),
+         total = sprintf("%.3f (%.3f–%.3f)", hr_total, total_lo, total_hi),
+         direct = sprintf("%.3f (%.3f–%.3f)", hr_direct, direct_lo, direct_hi),
+         mediated = ifelse(is.na(prop_lo), sprintf("%.0f%%", 100 * prop_mediated),
+                           sprintf("%.0f%% (%.0f%% to %.0f%%)", 100 * prop_mediated, 100 * prop_lo, 100 * prop_hi)),
+         p_ind = p_fmt(indirect_p))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>%
+    cols_label(lag = "Lag", total = "rs77924615, total HR", direct = "+ recurrent UTI, HR",
+               mediated = "Proportion mediated (95% CI)", p_ind = "p (total vs direct)") %>%
+    tab_header(title = "Recurrent UTI as a mediator of rs77924615 (15_umod 6f)") %>%
+    tab_source_note("Bootstrap CI and p at the 30-day lag only (300 participant resamples).")
+}
+```
+
+```{r aou_ruti_gs}
+if (file.exists("data_ours/umod_ruti_genotype_stone_aou.csv")) {
+  aou("umod_ruti_genotype_stone_aou.csv")[, .(population, analysis, participants, with_ruti, hr, lo, hi, p = p_fmt(p))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr(lab = "OR / HR per copy of A (95% CI)") %>%
+    fmt_integer(c(participants, with_ruti)) %>% sub_missing(everything(), missing_text = "<20") %>%
+    cols_label(analysis = "Analysis", participants = "Stone formers", with_ruti = "With recurrent UTI", p = "p") %>%
+    tab_header(title = "rs77924615 and recurrent UTI in stone formers (15_umod 6f)")
+}
+```
+
+```{r aou_ruti_wgs}
+if (file.exists("data_ours/umod_ruti_genotype_wgs_aou.csv")) {
+  aou("umod_ruti_genotype_wgs_aou.csv")[, .(population, analysis, n_cases, n_controls, or, lo, hi, p = p_fmt(p))] %>%
+    gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr("or", lab = "OR per copy of A (95% CI)") %>%
+    fmt_integer(c(n_cases, n_controls)) %>% sub_missing(everything(), missing_text = "<20") %>%
+    cols_label(analysis = "Comparison", n_cases = "Recurrent UTI", n_controls = "Comparison group", p = "p") %>%
+    tab_header(title = "Recurrent UTI by rs77924615, all WGS participants with EHR data (15_umod 8c)")
+} else cat("Pending: run 15_umod section 8c on the AoU workbench and collect 15_umod.")
+```
+
+## 5.5 Genetic model and effect modifiers
+
+```{r aou_genetic}
+aou("umod_genetic_models_aou.csv")[, .(population, model, term, hr, lo, hi, p = p_fmt(p), p_nonadd = p_fmt(p_nonadditive))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>%
+  cols_label(model = "Model", term = "Term", p = "p", p_nonadd = "Non-additivity p")
+
+aou("umod_effect_modifiers_aou.csv")[, .(population, modifier, stratum, participants, events, hr, lo, hi, p = p_fmt(p),
+                                       p_int = p_fmt(interaction_p))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>% fmt_integer(c(participants, events)) %>%
+  cols_label(modifier = "Modifier", stratum = "Stratum", participants = "Participants", events = "Recurrences",
+             p = "p", p_int = "Interaction p")
+```
+
+## 5.5b Proportion of recurrences attributable to the A allele
+
+Case-based (Miettinen) population attributable fraction, PAF = Σ p<sub>g</sub> (HR<sub>g</sub> − 1) / HR<sub>g</sub>, where p<sub>g</sub> is the share of recurrences in genotype g.
+
+```{r aou_paf}
+paf_desc <- aou("locus_chr16_20381010_descriptive_aou.csv")
+paf_gm <- aou("umod_genetic_models_aou.csv")
+paf_one <- function(pop) {
+  d <- paf_desc[population == pop][order(allele_n)]
+  pd <- d$events / sum(d$events)
+  g <- paf_gm[population == pop & model == "additive (per A)"]
+  f <- function(h) pd[2] * (h - 1) / h + pd[3] * (h^2 - 1) / h^2
+  cod <- paf_gm[population == pop & model == "codominant"]
+  hc <- setNames(cod$hr, cod$term)
+  data.table(population = pop, stone_formers = sum(d$participants), recurrences = sum(d$events),
+             af_A = (d$participants[2] + 2 * d$participants[3]) / (2 * sum(d$participants)),
+             hr = g$hr, paf = 100 * f(g$hr), paf_lo = 100 * f(g$lo), paf_hi = 100 * f(g$hi),
+             attributable = sum(d$events) * f(g$hr),
+             paf_codominant = 100 * (pd[2] * (hc[["AG vs GG"]] - 1) / hc[["AG vs GG"]] +
+                                     pd[3] * (hc[["AA vs GG"]] - 1) / hc[["AA vs GG"]]))
+}
+paf <- rbindlist(lapply(c("All ancestries (ancestry-adjusted)", "EUR"), paf_one))
+paf %>% gt() %>% gt_theme_espn() %>%
+  fmt_integer(c(stone_formers, recurrences, attributable)) %>% fmt_number(af_A, decimals = 3) %>%
+  fmt_number(hr, decimals = 3) %>% fmt_number(c(paf, paf_lo, paf_hi, paf_codominant), decimals = 1) %>%
+  cols_merge(c(paf, paf_lo, paf_hi), pattern = "{1} ({2}–{3})") %>%
+  cols_label(population = "Population", stone_formers = "Stone formers", recurrences = "Recurrences",
+             af_A = "A frequency", hr = "HR per A", paf = "PAF, % (95% CI)",
+             attributable = "Recurrences attributable", paf_codominant = "PAF, codominant (%)")
+```
+
+## 5.6 Uromodulin fingerprint across the whole WGS cohort
+
+Case-control (≥ 2 dated codes) and laboratory analyses over all AoU WGS participants, adjusted for age, age², sex and PC1–10.
+
+```{r aou_fingerprint, fig.width = 8, fig.height = 5.5}
+fpr <- aou("umod_fingerprint_aou.csv")[adjusted_for_promoter == FALSE & term == "rs77924615"]
+fpr[, population := factor(population, c("EUR", "AFR", "AMR", "All ancestries"))]
+fpr[type == "binary (OR)"] %>%
+  ggplot(aes(estimate, phenotype, colour = population)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6), size = 0.35) +
+  scale_x_log10() + scale_colour_manual(values = c("#4C72B0", "#DD8452", "#55A868", "black")) +
+  labs(x = "OR per copy of A (log scale)", y = NULL, colour = NULL) + theme_minimal(base_size = 12)
+
+fpr[, .(population, phenotype, type, n_cases, estimate, lo, hi, p = p_fmt(p), expected_for_A, direction_as_expected)] %>%
+  .[order(population)] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr("estimate", lab = "Estimate (95% CI)") %>%
+  fmt_integer(n_cases) %>% sub_missing(everything(), missing_text = "–") %>%
+  cols_label(phenotype = "Phenotype", type = "Type", n_cases = "Cases", p = "p", expected_for_A = "Expected",
+             direction_as_expected = "As expected")
+```
+
+## 5.7 Stone formers' biochemistry
+
+```{r aou_biochem}
+bc <- aou("umod_stone_biochem_aou.csv")
+bc[!(grepl("^All", population) & grepl("^24-h", analyte))][, .(population, analyte, n, beta, lo, hi, p = p_fmt(p))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr("beta", lab = "Per copy of A (95% CI)", dec = 3) %>%
+  fmt_integer(n) %>% cols_label(analyte = "Analyte", n = "n", p = "p") %>%
+  tab_source_note("All-ancestry 24-h urine rows are withheld: outliers distort them until §9 is re-run with plausibility ranges.")
+```
+
+## 5.8 Rare UMOD pathogenic variant carriers (gene set)
+
+```{r aou_pv}
+aou("umod_pv_gene_descriptive_aou.csv")[, .(population, pv_status, participants, intervals, events, km5 = 100 * km5)] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% fmt_integer(c(participants, intervals, events)) %>%
+  fmt_number(km5, decimals = 1) %>% sub_missing(everything(), missing_text = "<20") %>%
+  cols_label(pv_status = "Status", participants = "Participants", intervals = "Intervals", events = "Recurrences",
+             km5 = "5-yr recurrence (%)")
+
+aou("umod_pv_gene_models_aou.csv")[term == "carrier"][, .(population, model, hr, lo, hi, p = p_fmt(p))] %>%
+  gt(groupname_col = "population") %>% gt_theme_espn() %>% gt_hr() %>% cols_label(model = "Model", p = "p")
+```
+
+## 5.9 Prognostic value over the EAU criteria
+
+The four-model comparison (`aou/lib/four_model_tables.R`) with the rs77924615 dosage in place of the PRS (15_umod section 11).
+
+```{r aou_prognostic}
+f_fm <- "data_ours/umod_four_model_models_aou.csv"
+if (file.exists(f_fm)) {
+  fm  <- aou("umod_four_model_models_aou.csv")
+  fmr <- aou("umod_four_model_reclass_aou.csv")
+  fm[, model := sub("PRS", "rs77924615", model)]
+  fm[, `:=`(hr_snp = ifelse(is.na(HR_PRS_pwp), "–", sprintf("%.3f (%.3f–%.3f)", HR_PRS_pwp, HR_PRS_pwp_lo, HR_PRS_pwp_hi)),
+            p_snp = p_fmt(P_PRS_pwp))]
+  t1 <- fm[, .(panel, model, N, events_5y, C_pwp, C_pwp_lo, C_pwp_hi, tdAUC_5y, tdAUC_5y_lo, tdAUC_5y_hi,
+         Brier_5y, E_O_5y, cal_slope_5y, hr_snp, p_snp)] %>%
+    gt(groupname_col = "panel") %>% gt_theme_espn() %>% fmt_integer(c(N, events_5y)) %>%
+    gt_hr("C_pwp", "C_pwp_lo", "C_pwp_hi", lab = "C (PWP)") %>%
+    gt_hr("tdAUC_5y", "tdAUC_5y_lo", "tdAUC_5y_hi", lab = "td-AUC, 5 y") %>%
+    fmt_number(c(Brier_5y, E_O_5y, cal_slope_5y), decimals = 3) %>% sub_missing(everything(), missing_text = "–") %>%
+    cols_label(model = "Model", N = "N", events_5y = "Recurrences by 5 y", Brier_5y = "Brier", E_O_5y = "E/O",
+               cal_slope_5y = "Slope", hr_snp = "HR rs77924615 per SD (PWP)", p_snp = "p")
+  t2 <- fmr[comparison == "Null + EAU + PRS vs Null + EAU",
+      .(panel, dC_pwp, dC_pwp_lo, dC_pwp_hi, dtdAUC_5y, dtdAUC_5y_lo, dtdAUC_5y_hi,
+        NRIclin, NRIclin_lo, NRIclin_hi, cNRI, cNRI_lo, cNRI_hi, IDI, IDI_lo, IDI_hi)] %>%
+    gt() %>% gt_theme_espn() %>%
+    gt_hr("dC_pwp", "dC_pwp_lo", "dC_pwp_hi", lab = "ΔC (PWP)", dec = 4) %>%
+    gt_hr("dtdAUC_5y", "dtdAUC_5y_lo", "dtdAUC_5y_hi", lab = "Δ td-AUC, 5 y", dec = 4) %>%
+    gt_hr("NRIclin", "NRIclin_lo", "NRIclin_hi", lab = "NRI, clinical bands", dec = 3) %>%
+    gt_hr("cNRI", "cNRI_lo", "cNRI_hi", lab = "Continuous NRI", dec = 3) %>%
+    gt_hr("IDI", "IDI_lo", "IDI_hi", lab = "IDI", dec = 4) %>%
+    cols_label(panel = "Panel") %>%
+    tab_header(title = "What rs77924615 adds to EAU (Null + EAU + rs77924615 vs Null + EAU)") %>%
+    tab_source_note("Clinical bands: 5-year recurrence risk < 20%, 20–50%, > 50%. Bootstrap 95% CIs (B = 200).")
+  htmltools::tagList(htmltools::HTML(gt::as_raw_html(t1)), htmltools::HTML(gt::as_raw_html(t2)))
+} else {
+  cat("Pending: upload four_model_tables.R, run 15_umod section 11 on the AoU workbench and collect 15_umod.")
+}
+```
+
+```{r aou_wald}
+# 15_umod section 11b: Wald tests (robust SE) of the terms each larger model adds
+f_w <- "data_ours/umod_four_model_wald_aou.csv"
+if (file.exists(f_w)) {
+  aou("umod_four_model_wald_aou.csv")[, .(panel, comparison, terms_tested, df, chisq, p = p_fmt(p))] %>%
+    gt(groupname_col = "panel") %>% gt_theme_espn() %>% fmt_number(chisq, decimals = 2) %>%
+    cols_label(comparison = "Comparison", terms_tested = "Terms tested", df = "df", chisq = "Wald χ²", p = "p") %>%
+    tab_header(title = "Wald tests for the nested comparisons (PWP, robust SE)")
+} else {
+  cat("Pending: run 15_umod section 11b on the AoU workbench and collect 15_umod.")
+}
+```
+
+## 5.10 rs77924615 alongside the PRS
+
+Five models combining EAU, the PRS and rs77924615 (`aou/lib/rec_model_set.R`; 15_umod section 11c).
+
+```{r aou_prs_snp}
+f_ms <- "data_ours/umod_prs_model_set_models_aou.csv"
+if (file.exists(f_ms)) {
+  ms  <- aou("umod_prs_model_set_models_aou.csv")
+  msr <- aou("umod_prs_model_set_reclass_aou.csv")
+  .hrs <- function(h, l, u) ifelse(is.na(h), "–", sprintf("%.3f (%.3f–%.3f)", h, l, u))
+  t1 <- ms[grepl("PRS|rs77924615", model)][order(factor(panel, c("All ancestries", "EUR", "AFR", "AMR"))),
+           .(panel, model = sub("Null + EAU + ", "EAU + ", model, fixed = TRUE),
+             hr_prs = .hrs(HR_PRS_pwp, HR_PRS_pwp_lo, HR_PRS_pwp_hi), p_prs = p_fmt(P_PRS_pwp),
+             hr_snp = .hrs(HR_SNP_pwp, HR_SNP_pwp_lo, HR_SNP_pwp_hi), p_snp = p_fmt(P_SNP_pwp),
+             C_pwp, C_pwp_lo, C_pwp_hi, tdAUC_5y, tdAUC_5y_lo, tdAUC_5y_hi)] %>%
+    gt(groupname_col = "panel") %>% gt_theme_espn() %>%
+    gt_hr("C_pwp", "C_pwp_lo", "C_pwp_hi", lab = "C (PWP)") %>%
+    gt_hr("tdAUC_5y", "tdAUC_5y_lo", "tdAUC_5y_hi", lab = "td-AUC, 5 y") %>%
+    cols_label(model = "Model (+ null covariates)", hr_prs = "HR PRS per SD", p_prs = "p",
+               hr_snp = "HR rs77924615 per SD", p_snp = "p") %>%
+    tab_header(title = "PWP HRs with and without the other score (EAU-adjusted)")
+  CMP <- c("Null + EAU + PRS vs Null + EAU"                                = "PRS added to EAU",
+           "Null + EAU + rs77924615 vs Null + EAU"                         = "rs77924615 added to EAU",
+           "Null + EAU + PRS + rs77924615 vs Null + EAU + PRS"             = "rs77924615 added to EAU + PRS",
+           "Null + EAU + PRS + rs77924615 vs Null + EAU + rs77924615"      = "PRS added to EAU + rs77924615",
+           "Null + EAU + PRS + rs77924615 vs Null"                         = "EAU + PRS + rs77924615 added to Null")
+  t2 <- msr[comparison %in% names(CMP)][, comparison := factor(CMP[comparison], levels = CMP)][order(factor(panel, c("All ancestries", "EUR", "AFR", "AMR")), comparison),
+      .(panel, comparison, dC_pwp, dC_pwp_lo, dC_pwp_hi, dtdAUC_5y, dtdAUC_5y_lo, dtdAUC_5y_hi,
+        NRIclin, NRIclin_lo, NRIclin_hi, cNRI, cNRI_lo, cNRI_hi, IDI, IDI_lo, IDI_hi)] %>%
+    gt(groupname_col = "panel") %>% gt_theme_espn() %>%
+    gt_hr("dC_pwp", "dC_pwp_lo", "dC_pwp_hi", lab = "ΔC (PWP)", sep = " to ") %>%
+    gt_hr("dtdAUC_5y", "dtdAUC_5y_lo", "dtdAUC_5y_hi", lab = "Δ td-AUC, 5 y", sep = " to ") %>%
+    gt_hr("NRIclin", "NRIclin_lo", "NRIclin_hi", lab = "NRI, clinical bands", sep = " to ") %>%
+    gt_hr("cNRI", "cNRI_lo", "cNRI_hi", lab = "Continuous NRI", dec = 2, sep = " to ") %>%
+    gt_hr("IDI", "IDI_lo", "IDI_hi", lab = "IDI", dec = 4, sep = " to ") %>%
+    cols_label(comparison = "Comparison") %>%
+    tab_header(title = "What each score adds (cross-validated; bootstrap 95% CI, B = 200)") %>%
+    tab_source_note("Clinical bands: 5-year recurrence risk < 20%, 20–50%, > 50%. EAU = EAU high-risk status at the index stone.")
+  htmltools::tagList(htmltools::HTML(gt::as_raw_html(t1)), htmltools::HTML(gt::as_raw_html(t2)))
+} else {
+  cat("Pending: run 15_umod section 11c on the AoU workbench and collect 15_umod.")
+}
+```
+
+# Figures
+
+Figure 1 (the UMOD locus) and Figure 2 (rs77924615 and recurrence), sized for A4 and saved as `results/umod_figure1_locus.{pdf,png}` and `results/umod_figure2_recurrence.{pdf,png}`.
+
+```{r figures, fig.width = 8.27, fig.height = 11.69}
+# sized for one A4 page (210 x 297 mm, portrait)
+TH <- theme_bw(base_size = 7.5) +
+  theme(panel.grid.minor = element_blank(), plot.title = element_text(size = 8, face = "bold"),
+        legend.key.size = unit(0.25, "cm"), plot.margin = margin(3, 3, 3, 3))
+fx <- function() scale_x_log10(breaks = scales::breaks_pretty(5))
+
+# Figure 1: one plot per association track (tagged A-F) + the gene track (reg, XL, p_genes, genes: regional
+# chunk). Only rs77924615 is marked; serum uromodulin (which duplicates the UK Biobank measure) stays in the section 1 plot.
+F1_REG <- reg[trait != TRAITS$umod_serum_ab$label][, trait := droplevels(trait)]
+# window: GP2 to ACSM2A inclusive (RefSeq Select, + 5 kb either side), with short tracks
+F1_LO <- as.integer(min(genes[name2 == "GP2", txStart]) - 5000L)        # 20,304,573
+F1_HI <- as.integer(max(genes[name2 == "ACSM2A", txEnd]) + 5000L)       # 20,492,669
+F1_XL <- c(F1_LO, F1_HI) / 1e6
+F1_REG <- F1_REG[bp >= F1_LO & bp <= F1_HI]
+# gene track for a zoomed window: RefSeq Select genes clipped to [lo, hi], stacked so that
+# neither bodies nor labels overlap
+gene_track <- function(genes0, lo, hi, marks, chr_lab, bold) {
+  g <- data.table::copy(data.table::as.data.table(genes0))[txEnd > lo & txStart < hi][order(txStart)]
+  g[, `:=`(s = pmax(txStart, lo), e = pmin(txEnd, hi))]
+  pad <- 0.035 * (hi - lo); row_end <- numeric(0); g[, row := NA_integer_]
+  for (i in seq_len(nrow(g))) {
+    r <- which(row_end < g$s[i] - pad)[1]
+    if (is.na(r)) { r <- length(row_end) + 1L; row_end[r] <- -Inf }
+    g$row[i] <- r; row_end[r] <- max(g$e[i], (g$s[i] + g$e[i]) / 2 + pad)
+  }
+  ex <- g[, .(xs = as.integer(strsplit(exonStarts, ",")[[1]]), xe = as.integer(strsplit(exonEnds, ",")[[1]])),
+          by = .(name2, row)][xe > lo & xs < hi]
+  g[, lab := sprintf("%s %s", name2, ifelse(strand == "+", "\u2192", "\u2190"))]
+  p <- ggplot(g) + marks +
+    geom_segment(aes(x = s / 1e6, xend = e / 1e6, y = -row, yend = -row), linewidth = 0.4, colour = "grey25") +
+    geom_rect(data = ex, aes(xmin = pmax(xs, lo) / 1e6, xmax = pmin(xe, hi) / 1e6, ymin = -row - 0.18, ymax = -row + 0.18),
+              fill = "grey25", colour = NA) +
+    geom_label(aes(x = pmin(pmax((s + e) / 2, lo + 1.5 * pad), hi - 1.5 * pad) / 1e6, y = -row - 0.45, label = lab,
+                   fontface = ifelse(name2 == bold, "bold", "italic")),
+               size = 2.6, vjust = 1, fill = "white", label.size = 0, label.padding = unit(0.1, "lines")) +
+    scale_x_continuous(limits = c(lo, hi) / 1e6, expand = expansion(0)) +
+    scale_y_continuous(limits = c(-max(g$row) - 0.9, -0.6)) +
+    labs(x = sprintf("%s position (Mb, GRCh38)", chr_lab), y = NULL)
+  list(plot = p, rows = max(g$row))
+}
+
+# each track's name sits in a strip on its left, not above it
+F1_SHORT <- c("Recurrence, AoU pooled SPARE"          = "Recurrence\nAoU pooled TA",
+              "Occurrence, MVP EUR"                   = "Occurrence\nMVP EUR",
+              "Occurrence, UKB WGS EUR"               = "Occurrence\nUKB EUR",
+              "Circulating uromodulin (UK Biobank)"   = "Circulating\nuromodulin\nUKB",
+              "Urine uromodulin (Joseph 2022)"        = "Urine uromodulin\nJoseph 2022",
+              "eGFR (CKDGen + UK Biobank)"            = "eGFR\nCKDGen + UKB")
+stopifnot(all(levels(F1_REG$trait) %in% names(F1_SHORT)))
+f1_tracks <- lapply(levels(F1_REG$trait), function(tr) { .d <- F1_REG[trait == tr]
+  ggplot(.d[order(!is.na(r2), r2)][, strip := F1_SHORT[[tr]]], aes(bp / 1e6, mlp, colour = r2)) +
+    { if (max(.d$mlp, na.rm = TRUE) > -log10(5e-8) && -log10(5e-8) / max(.d$mlp, na.rm = TRUE) > 0.05)   # genome-wide
+        # significance line: only where the axis reaches it and it sits clear of the floor (not circulating uromodulin / eGFR)
+        geom_hline(yintercept = -log10(5e-8), linetype = "dashed", colour = "#B2182B", linewidth = 0.35) } +
+    geom_vline(xintercept = LEAD_BP / 1e6, linetype = 2, colour = "grey50") +
+    geom_point(size = 0.45) +
+    scale_colour_viridis_c(name = expression(r^2 ~ "with rs77924615 (UK Biobank LD)"), na.value = "grey80",
+                           limits = c(0, 1), option = "plasma", end = 0.9) +
+    scale_x_continuous(limits = F1_XL, expand = expansion(0)) +
+    scale_y_continuous(breaks = scales::breaks_pretty(3), expand = expansion(c(0.04, 0.12))) +
+    labs(x = NULL, y = expression(-log[10](p))) + TH +
+    theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(),
+          axis.title.y = element_text(size = 6.5), plot.margin = margin(1, 3, 1, 0)) })
+f1_tracks[[1]] <- f1_tracks[[1]] +
+  annotate("text", x = LEAD_BP / 1e6, y = Inf, label = "rs77924615", hjust = -0.08, vjust = 1.4, size = 2.6,
+           colour = "grey30")
+f1_gt <- gene_track(genes, F1_LO, F1_HI, geom_vline(xintercept = LEAD_BP / 1e6, linetype = 2, colour = "grey50"),
+                    "chr16", "UMOD")
+f1_genes <- f1_gt$plot + TH +
+  theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), panel.grid = element_blank(),
+        plot.margin = margin(1, 3, 1, 0))
+# each track's name is a grey label panel on the far left, outside the -log10(p) axis title
+f1_lab <- function(txt) ggplot() + annotate("rect", xmin = 0, xmax = 1, ymin = 0, ymax = 1, fill = "grey92") +
+  annotate("text", x = 0.5, y = 0.5, label = txt, size = 7.5 / .pt, lineheight = 0.9) +   # horizontal, 7.5 pt
+  scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) + scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+  theme_void() + theme(plot.margin = margin(1, 1, 1, 3))
+f1_cells <- c(unlist(lapply(seq_along(f1_tracks), function(i)
+  list(f1_lab(F1_SHORT[[levels(F1_REG$trait)[i]]]), f1_tracks[[i]])), recursive = FALSE),
+  list(f1_lab("Genes"), f1_genes))
+fig1 <- patchwork::wrap_plots(f1_cells, ncol = 2, widths = c(0.135, 1),
+                              heights = c(rep(1, length(f1_tracks)), 0.3 + 0.3 * f1_gt$rows)) +
+  patchwork::plot_layout(guides = "collect") +
+  patchwork::plot_annotation(tag_levels = list(c(rbind(LETTERS[seq_along(f1_tracks)], ""), "", ""))) &
+  theme(legend.position = "bottom", plot.tag = element_text(face = "bold", size = 9)) &
+  guides(colour = guide_colourbar(barwidth = unit(5, "cm"), barheight = unit(0.3, "cm"), title.vjust = 0.8))
+# 1.2 in of legend/axis + 0.65 in per unit of panel height
+F1_W <- 8.27; F1_H <- 1.2 + 0.65 * (length(f1_tracks) + 0.3 + 0.3 * f1_gt$rows)
+# quartz PDF (macOS): keeps the strand arrows (cairo_pdf needs XQuartz)
+ggsave("results/umod_figure1_locus.pdf", fig1, width = F1_W, height = F1_H,
+       device = function(filename, ...) grDevices::quartz(type = "pdf", file = filename, ...))
+ggsave("results/umod_figure1_locus.png", fig1, width = F1_W, height = F1_H, dpi = 300)
+fig1
+
+# B. mean cumulative function by copies of A, EUR, first 5 years
+# trans-ancestry (15_umod 11d) when that file is present; otherwise EUR (section 2)
+MCF_TA <- file.exists("data_ours/locus_chr16_20381010_mcf_all_aou.csv")
+mcf <- aou(if (MCF_TA) "locus_chr16_20381010_mcf_all_aou.csv" else "locus_chr16_20381010_mcf_aou.csv")[time <= 5][
+  , copies := factor(allele_n, 0:2)]
+pB <- ggplot(mcf, aes(time, est, colour = copies, fill = copies)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.15, colour = NA) + geom_step(linewidth = 0.45) +
+  scale_colour_manual(values = c(`0` = "#9ecae1", `1` = "#4292c6", `2` = "#08306b"), aesthetics = c("colour", "fill")) +
+  labs(x = "Years since the index stone", y = "Mean cumulative recurrences", colour = "Copies of A", fill = "Copies of A",
+       title = sprintf("Cumulative recurrences by genotype (%s)", if (MCF_TA) "trans-ancestry" else "EUR")) + TH + theme(legend.position = c(0.2, 0.78))
+
+# C. recurrence by genotype, AG and AA each vs GG (codominant PWP + EAU; 15_umod section 7), EUR and
+# trans-ancestry. Model details go in the legend.
+if (file.exists("data_ours/umod_genotype_by_ancestry_aou.csv")) {      # 15_umod 11d: every ancestry + meta + pooled
+  gm <- aou("umod_genotype_by_ancestry_aou.csv")[!population %in% c("SAS", "MID")]   # too few to estimate
+  gm <- gm[population %in% gm[is.finite(hr), unique(population)]]                    # drop rows with no estimate
+  gm[, pop := fcase(grepl("^All", population), "Trans-ancestry", population == "Fixed-effect meta", "Fixed-effect meta",
+                    default = population)]
+  gm[, term := comparison]
+  gm <- gm[pop != "Fixed-effect meta"]   # fixed-effect meta not shown
+  # top to bottom: trans-ancestry, EUR, then the other ancestries; y levels run bottom-up
+  POPB <- rev(c("Trans-ancestry", "EUR", sort(setdiff(unique(gm$pop), c("Trans-ancestry", "EUR")))))
+} else {                                                                # 15_umod section 7: EUR and pooled only
+  gm <- aou("umod_genetic_models_aou.csv")[model == "codominant"]
+  gm[, pop := ifelse(grepl("^All", population), "Trans-ancestry", "EUR")]
+  POPB <- c("EUR", "Trans-ancestry")   # trans-ancestry at the top
+}
+gm[, `:=`(pop = factor(pop, POPB), gt = factor(sub(" vs GG", "", term), c("AA", "AG")))]   # AA first: dodge draws it lower
+pC <- ggplot(gm, aes(hr, pop, colour = gt)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.5), size = 0.2, linewidth = 0.4) +
+  scale_colour_manual(values = c(AG = "#4292c6", AA = "#08306b"), name = "vs GG", breaks = c("AG", "AA")) +
+  scale_x_log10(breaks = c(0.7, 0.8, 0.9, 1, 1.2, 1.5, 2, 3)) +
+  labs(x = "Recurrence HR vs GG", y = NULL, title = "Recurrence HR by genotype") + TH +
+  theme(legend.position = "bottom")
+# D. uromodulin fingerprint, binary outcomes, EUR and all ancestries
+PH <- c(kidney_stone = "Kidney stone", uti = "UTI", pyelonephritis = "Pyelonephritis", ckd = "CKD",
+        ckd_stage3plus = "CKD stage 3+", eskd = "ESKD", hypertension = "Hypertension", gout = "Gout",
+        cataract = "Cataract (negative control)")
+pD_d <- fpr[type == "binary (OR)" & population %in% c("EUR", "All ancestries")][, ph := PH[phenotype]]
+# 15_umod 8b: kidney stones in people with no UTI/pyelonephritis code ever, as an extra row
+if (file.exists("data_ours/umod_stone_by_uti_aou.csv")) {
+  PH <- append(PH, c(stone_noinf = "Kidney stone, no UTIs"), after = 1)
+  pD_d <- rbind(pD_d, aou("umod_stone_by_uti_aou.csv")[analysis == "never UTI/pyelonephritis" &
+    population %in% c("EUR", "All ancestries"), .(population, estimate = or, lo, hi, ph = PH[["stone_noinf"]])],
+    fill = TRUE)
+}
+pD_d[, `:=`(ph = factor(ph, rev(PH)), population = factor(as.character(population), c("EUR", "All ancestries")))]
+pD <- ggplot(pD_d, aes(estimate, ph, colour = population)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.55), size = 0.12, linewidth = 0.35) +
+  scale_colour_manual(values = c(EUR = "#4C72B0", `All ancestries` = "black"), labels = c(EUR = "EUR", `All ancestries` = "Trans-ancestry"),
+                      name = NULL) + fx() +
+  labs(x = "OR per copy of A", y = NULL, title = "Other known associated phenotypes") + TH +
+  theme(legend.position = "bottom")
+
+# E. recurrence and urinary tract infection, EUR and trans-ancestry (estimates only). Each block is a pair of
+# estimates; blocks whose 15_umod output is not there are left out:
+#   adjustment     section 6c (30-day lag): total vs direct effect
+#   by history     section 6b's never / ever split (UTI codes on any date, before or after the index)
+#   by infection   section 6d (follow-up split at the first infection, 30-day lag)
+#   by type        section 6e (recurrences with / without an infection code within 30 days)
+#   recurrent UTI  section 6f (30-day lag): total vs direct, and A before vs after recurrent UTI
+.popD <- function(x) ifelse(grepl("^All", x), "Trans-ancestry", "EUR")
+med30 <- aou("umod_uti_mediation_aou.csv")[lag_days == 30]
+eb <- list()
+eb[[1]] <- rbind(med30[, .(pop = .popD(population), block = "Adjusting for UTI", label = "Not adjusted for UTI",
+                           hr = hr_total, lo = total_lo, hi = total_hi)],
+                 med30[, .(pop = .popD(population), block = "Adjusting for UTI", label = "Adjusted for UTI (time-varying)",
+                           hr = hr_direct, lo = direct_lo, hi = direct_hi)])
+us <- aou("umod_uti_sensitivity_aou.csv")
+eb[[2]] <- us[analysis %in% c("excluding UTI/pyelonephritis ever", "only participants with UTI/pyelonephritis ever"),
+              .(pop = .popD(population), block = "By UTI history",
+                label = ifelse(grepl("^excluding", analysis), "No UTIs", "UTIs at any time"), hr, lo, hi)]
+if (file.exists("data_ours/umod_uti_tv_interaction_aou.csv")) {
+  tv <- aou("umod_uti_tv_interaction_aou.csv")[lag_days == 30]
+  eb[[length(eb) + 1]] <- rbind(
+    tv[, .(pop = .popD(population), block = "Before vs after first UTI", label = "Before first UTI", hr = hr_before, lo = before_lo, hi = before_hi)],
+    tv[, .(pop = .popD(population), block = "Before vs after first UTI", label = "After first UTI", hr = hr_after, lo = after_lo, hi = after_hi)])
+}
+if (file.exists("data_ours/umod_uti_recurrence_type_aou.csv")) {
+  ty <- aou("umod_uti_recurrence_type_aou.csv")
+  eb[[length(eb) + 1]] <- ty[outcome == "non-infective recurrences" | grepl("^infection-associated", outcome),
+    .(pop = .popD(population), block = "Type of recurrence",
+      label = ifelse(grepl("^non", outcome), "Not UTI-associated", "UTI-associated (±30 d)"), hr, lo, hi)]
+}
+if (file.exists("data_ours/umod_ruti_mediation_aou.csv")) {
+  rm30 <- aou("umod_ruti_mediation_aou.csv")[lag_days == 30]
+  eb[[length(eb) + 1]] <- rbind(
+    rm30[, .(pop = .popD(population), block = "Adjusting for recurrent UTI", label = "Not adjusted for recurrent UTI",
+             hr = hr_total, lo = total_lo, hi = total_hi)],
+    rm30[, .(pop = .popD(population), block = "Adjusting for recurrent UTI", label = "Adjusted for recurrent UTI",
+             hr = hr_direct, lo = direct_lo, hi = direct_hi)])
+}
+if (file.exists("data_ours/umod_ruti_recurrence_aou.csv")) {
+  rr <- aou("umod_ruti_recurrence_aou.csv")[lag_days == 30 & analysis == "rs77924615 x recurrent UTI" & !grepl("^interaction", term)]
+  eb[[length(eb) + 1]] <- rr[, .(pop = .popD(population), block = "Before vs after recurrent UTI",
+                                 label = ifelse(grepl("before", term), "Before recurrent UTI", "After recurrent UTI"), hr, lo, hi)]
+}
+BLK <- c("Adjusting for UTI", "Adjusting for recurrent UTI", "By UTI history", "Before vs after first UTI",
+         "Before vs after recurrent UTI", "Type of recurrence")
+pE_d <- rbindlist(eb)[, k := match(block, BLK)][order(k)]
+pE_d[, j := match(label, unique(label)), by = k]
+pE_d[, y := -((k - 1) * 3.2 + j)]
+pE_h <- unique(pE_d[j == 1, .(block, y = y + 0.95)])
+pE_d[, pop := factor(pop, c("EUR", "Trans-ancestry"))]
+YL <- range(c(pE_d$y, pE_h$y)) + c(-0.6, 0.6)
+YS <- scale_y_continuous(limits = YL, expand = c(0, 0), breaks = c(unique(pE_d[, .(y, label)])$y, pE_h$y),
+                         labels = c(unique(pE_d[, .(y, label)])$label, sprintf("<b>%s</b>", pE_h$block)))
+pE_d[, yd := y + ifelse(pop == "EUR", -0.17, 0.17)]   # trans-ancestry above EUR, as in panel C
+pE <- ggplot(pE_d, aes(hr, yd, colour = pop)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi), size = 0.12, linewidth = 0.35) +
+  scale_colour_manual(values = c(EUR = "#4C72B0", `Trans-ancestry` = "black"), name = NULL, breaks = c("EUR", "Trans-ancestry")) +
+  scale_x_log10(breaks = c(0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.6)) + YS +
+  labs(x = "Recurrence HR per copy of A", y = NULL, title = "Urinary tract infection") +
+  TH + theme(axis.text.y = ggtext::element_markdown(size = 6.5), axis.ticks.y = element_blank(),
+             panel.grid.major.y = element_blank(), legend.position = "bottom")
+# F. cis-MR, primary method (instruments from the exposure GWAS, LD-pruned at r2 <= 0.1, random-effects IVW,
+# UK Biobank LD; EUR outcomes): urinary uromodulin raw and indexed (co-primary) and circulating
+EXL <- c(uumod = "Urinary, raw", uucr = "Urinary, indexed to creatinine", umod_plasma = "Circulating")
+pF_d <- rbindlist(lapply(names(EXL), function(e) {
+  f <- if (e == "umod_plasma") "results/umod_cis_mr_panel_ukb.csv" else sprintf("results/umod_cis_mr_panel_ukb_%s.csv", e)
+  fread(f)[primary == TRUE, .(outcome, ratio, lo, hi, n_var, ex = EXL[[e]])]
+}))
+pF_d[, `:=`(ex = factor(ex, rev(EXL)),
+            out = factor(sub("UKB WGS EUR", "UKB EUR", sub(" \\(SPARE\\)", "", outcome)),
+                         rev(c("Recurrence, AoU EUR", "Occurrence, MVP EUR", "Occurrence, UKB EUR",
+                               "Occurrence, AoU EUR", "Occurrence, FinnGen R12"))))]
+stopifnot(!anyNA(pF_d$out))
+pF <- ggplot(pF_d, aes(ratio, out, colour = ex)) + geom_vline(xintercept = 1, linetype = 2, colour = "grey50") +
+  geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6), size = 0.12, linewidth = 0.35) +
+  scale_colour_manual(values = setNames(c("#08519c", "#6baed6", "grey45"), unname(EXL)), breaks = unname(EXL), name = NULL) + fx() +
+  labs(x = "HR (recurrence) or OR (occurrence) per 1 SD genetically lower uromodulin",
+       y = NULL, title = "Mendelian randomisation") + TH + theme(legend.position = "bottom")
+
+# each panel wrapped on its own, so long y labels in one panel do not shift another panel's axes
+W <- function(p) patchwork::wrap_elements(full = p)
+# Figure 2: panels B-F, tagged A-E
+fig2 <- (W(pB) | W(pC)) / ((W(pD) | W(pE)) + patchwork::plot_layout(widths = c(0.8, 1.2))) / W(pF) +
+  patchwork::plot_layout(heights = c(0.85, 1.45, 0.8)) +
+  patchwork::plot_annotation(tag_levels = "A") & theme(plot.tag = element_text(face = "bold", size = 10))
+ggsave("results/umod_figure2_recurrence.pdf", fig2, width = 8.27, height = 11.69,
+       device = function(filename, ...) grDevices::quartz(type = "pdf", file = filename, ...))
+ggsave("results/umod_figure2_recurrence.png", fig2, width = 8.27, height = 11.69, dpi = 300)
+fig2
+```
+
+# Session information
+
+```{r session, echo=FALSE}
+sessionInfo()
+```

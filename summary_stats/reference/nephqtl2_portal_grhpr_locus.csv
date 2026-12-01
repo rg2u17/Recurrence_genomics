@@ -1,0 +1,13 @@
+compartment,variant,role,gene,egene,gene_fdr,snp_beta,snp_p,source
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),GRHPR,1,7.414e-18,0.036,0.236,NephQTL2 portal (hugeampkpn.org)
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),ZCCHC7,0,0.164,0.174,0.04,NephQTL2 portal (hugeampkpn.org)
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),POLR1E,1,5.674e-8,-0.065,0.436,NephQTL2 portal (hugeampkpn.org)
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),ZBTB5,1,0.004,-0.124,0.153,NephQTL2 portal (hugeampkpn.org)
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),FBXO10,0,0.335,-0.025,0.709,NephQTL2 portal (hugeampkpn.org)
+Tubulointerstitium,rs12376809,lead proxy (r2 ~1.0),DCAF10,0,0.073,0.006,0.891,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),GRHPR,1,0.015,0.052,0.264,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),ZCCHC7,0,0.59,-0.037,0.687,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),POLR1E,0,0.135,-0.146,0.173,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),ZBTB5,0,0.345,0.017,0.874,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),FBXO10,0,0.497,-0.016,0.867,NephQTL2 portal (hugeampkpn.org)
+Glomerulus,rs12376809,lead proxy (r2 ~1.0),DCAF10,0,0.204,0.067,0.306,NephQTL2 portal (hugeampkpn.org)

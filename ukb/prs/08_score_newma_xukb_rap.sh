@@ -1,14 +1,14 @@
 #!/bin/bash
 # Scores UK Biobank with the Updated MA, UK Biobank left out (LDSC-corrected):
-#   ldp  LDpred2-auto, EUR (06_fit_ldpred2_newma_xukb_rap.R)      -> LDpred2_newMA_xUKB_EUR_score
+#   ldp  LDpred2-auto, EUR (07_fit_ldpred2_newma_xukb_rap.R)      -> LDpred2_newMA_xUKB_EUR_score
 #   csx  PRS-CSx META, all ancestries (summary_stats/prs_weights) -> PRSCSx_newMA_xUKB_score
 # Both weight files are CHR POS A1 A0 BETA on GRCh38 and are matched to the bfile by chromosome, position and
 # the two alleles in either order (as 05_score_ldpred2_rap.sh), so the bfile's ID convention does not matter.
 # In : ldpred2_newma_xukb_ldsc_eur_weights.txt, prscsx_newma_xukb_ldsc_meta.txt (working directory, else
 #      downloaded from the RAP project), the genome-wide GRCh38 bfile used by 05_score_ldpred2_rap.sh (GENO)
 # Out: one .sscore per score (one score per participant, no phenotype), uploaded to the project; download
-#      them into the working directory of 09_lowrisk_replication.R
-# Run: on the UK Biobank RAP, GENO=<bfile stem> bash 07_score_newma_xukb_rap.sh (SOURCES="ldp" or "csx" for one)
+#      them into the working directory of 10_lowrisk_replication.R
+# Run: on the UK Biobank RAP, GENO=<bfile stem> bash 08_score_newma_xukb_rap.sh (SOURCES="ldp" or "csx" for one)
 set -euo pipefail
 GENO=${GENO:-ukb_wgs_merged}
 SOURCES=${SOURCES:-"ldp csx"}

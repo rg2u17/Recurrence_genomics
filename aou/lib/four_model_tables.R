@@ -2,8 +2,8 @@
 # four_model_tables.R -- model-comparison tables for PRS occurrence and recurrence models.
 # -----------------------------------------------------------------------------
 # Defines occ_two_model() and rec_four_model() and their helpers (.fm_*). Sourced from ~/ by
-# 13_spare_split_prs, 15_umod and 16_slc30a10 and by the UK Biobank analysis; pasted into
-# 09_prs_case_control (section 9a). No side effects.
+# 09_prs_case_control (section 9a), 13_spare_split_prs, 15_umod and 16_slc30a10, and by the
+# UK Biobank analysis. No side effects.
 #
 # Occurrence (stone former vs not, logistic, OR):   Null | Null + PRS
 # Recurrence (stone formers, PWP gap-time HR):      Null | Null + EAU | Null + PRS | Null + EAU + PRS

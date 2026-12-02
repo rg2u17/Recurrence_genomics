@@ -3,7 +3,7 @@
 # (occurrence) or hazard ratios (recurrence), coding by coding.
 # -----------------------------------------------------------------------------
 # Defines occ_ratio_compare() and rec_ratio_compare(). Needs four_model_tables.R (.fm_z,
-# .fm_design) and prs_splits.R (.ps_q, .ps_quint) loaded first. Pasted into
+# .fm_design) and prs_splits.R (.ps_q, .ps_quint) loaded first. Sourced from ~/ by
 # 09_prs_case_control (section 10e).
 #
 # The two estimates are correlated (same participants, correlated scores), so their CIs

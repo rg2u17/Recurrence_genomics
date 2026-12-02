@@ -7,7 +7,7 @@
 # Out: ldpred2_newma_xukb_ldsc_eur_weights.txt (CHR POS A1 A0 BETA, GRCh38, A1 = effect allele) and
 #      ldpred2_params_newma_xukb.csv (h2, p, chains), in the working directory
 # Run: on the UK Biobank RAP (>= 64 GB RAM, >= 80 GB disk, e.g. mem3_ssd1_v2_x16), in the working directory
-#      holding the input: Rscript 06_fit_ldpred2_newma_xukb_rap.R, then bash 07_score_newma_xukb_rap.sh
+#      holding the input: Rscript 07_fit_ldpred2_newma_xukb_rap.R, then bash 08_score_newma_xukb_rap.sh
 for (.p in c("bigsnpr", "data.table", "dplyr", "tidyr", "vctrs", "tibble", "R.utils"))
   if (!requireNamespace(.p, quietly = TRUE)) install.packages(.p, repos = "https://cloud.r-project.org")
 suppressMessages({ library(bigsnpr); library(data.table); library(dplyr) })
@@ -105,4 +105,4 @@ params <- data.frame(source = "newma_xukb_ldsc_eur",
   h2_auto = stats::median(sapply(multi_auto[keep], `[[`, "h2_est")),
   p_auto  = stats::median(sapply(multi_auto[keep], `[[`, "p_est")))
 print(t(params)); write.csv(params, OUT_P, row.names = FALSE)
-cat("\nnext: bash 07_score_newma_xukb_rap.sh   (the LD reference in", WORK, "can be deleted)\n")
+cat("\nnext: bash 08_score_newma_xukb_rap.sh   (the LD reference in", WORK, "can be deleted)\n")

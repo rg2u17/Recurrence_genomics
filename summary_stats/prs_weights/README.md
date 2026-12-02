@@ -10,8 +10,8 @@ This folder builds the polygenic score weight files that are scored in All of Us
     - UK Biobank: FinnGen R12, BBJ, CKB, All of Us and MVP.
   - Weights come from the IVW metas. MR-MEGA has no per-variant effect, so it is not used for weights.
   - **C+T:** the all-ancestry leave-out IVW (`newma_xaou_ldsc_ivw_38.txt.gz`). Clumping and thresholding run in the AoU notebook.
-  - **LDpred2-auto:** the EUR leave-out IVW only, with an effective N. It is fitted with the EUR HapMap3 LD reference and applied to all ancestries.
-  - **PRS-CSx:** the per-ancestry leave-out IVW metas (each ancestry with ≥ 1,000 cases), 1000 Genomes LD, `phi` auto and `--meta=True` (the IVW-combined posterior, so nothing is tuned in the target).
+  - **LDpred2-auto:** the EUR leave-out IVW with an effective N, fitted with the EUR HapMap3 LD reference. For All of Us, the EAS, AFR and AMR leave-out IVW metas are also fitted, each with 1000 Genomes LD of the same ancestry (`08_ldpred2_weights` Part E).
+  - **PRS-CSx:** the per-ancestry leave-out IVW metas (each ancestry with ≥ 1,000 cases), 1000 Genomes LD, `phi` auto and `--meta=True`. Both the IVW-combined posterior and each population's posterior are written; `09_prs_case_control` combines the population posteriors with weights learned in its training set.
 - **Cao et al. 2025 replication.**
   - **PRS-CSx:** FinnGen R8 (EUR) and an IVW meta of BBJ + CKB (EAS, genomic control on each), as Cao.
   - **C+T:** Cao's published trans-ancestry meta (Zenodo 14790324), clumped with PLINK on the 1000G EAS panel (r² 0.1, 250 kb). That meta contains UK Biobank, so it is scored in All of Us only. The AoU key `ext_cao_ct_p1e6` is the p < 1e-6 file.
@@ -24,7 +24,7 @@ Run every script from this folder after `../occurrence_meta/` up to `08_leaveout
 
 Each step works in one folder:
 - the Cao steps in `DIR_CAO` (`prscsx_input/`, `ct_plink/`);
-- the other steps in `DIR_PRS` (`prscsx/`, `prscsx_ldsc/`, `upload_aou/`, `upload_aou_ldsc/`, `upload_ukb_ldsc/`, `logs/`).
+- the other steps in `DIR_PRS` (`prscsx/`, `prscsx_ldsc/`, `upload_aou/`, `upload_aou_ldsc/`, `upload_aou_ldsc_anc/`, `upload_ukb_ldsc/`, `logs/`).
 
 | Step | Script | What it does |
 |---|---|---|
@@ -37,8 +37,10 @@ Each step works in one folder:
 | 6 | `06_prscsx_newma_inputs.R` | New-MA PRS-CSx inputs from the LDSC-corrected leave-out metas |
 | 7 | `07_run_prscsx_newma.sh` | New-MA PRS-CSx, `TARGET=aou` and `TARGET=ukb` |
 | 8 | `08_prscsx_newma_weights.R` | Their weights on GRCh38 |
-| 9 | `09_upload_newma_aou.R` | AoU C+T source and LDpred2-auto input, split for upload |
-| 10 | `10_upload_newma_ukb.R` | UK Biobank LDpred2-auto input and checksums |
+| 9 | `09_prscsx_pop_weights.R` | PRS-CSx population-specific posteriors (Updated MA: EUR, EAS, AFR, AMR; Cao: EUR, EAS) on GRCh38, for the learned and ancestry-matched combinations in `09_prs_case_control` |
+| 10 | `10_upload_newma_aou.R` | AoU C+T source and EUR LDpred2-auto input, split for upload |
+| 11 | `11_upload_newma_aou_anc.R` | AoU LDpred2-auto inputs for the EAS, AFR and AMR parts (`08_ldpred2_weights` Part E), split for upload |
+| 12 | `12_upload_newma_ukb.R` | UK Biobank LDpred2-auto input and checksums |
 
 ## Prepared inputs
 
@@ -53,7 +55,7 @@ Each step works in one folder:
 | `DIR_META/harmonised/`, `leaveout_ldsc/`, `leaveout/` | Harmonised cohorts and leave-out metas | `../occurrence_meta/` |
 
 Everything built with CKB may not be redistributed without CKB's permission. That covers:
-- the BBJ + CKB EAS input and the Cao PRS-CSx weights;
+- the BBJ + CKB EAS input, the Cao PRS-CSx weights and every EAS population posterior;
 - the leave-out metas and all new-MA weights.
 
 ## Requirements

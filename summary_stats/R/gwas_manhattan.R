@@ -1,8 +1,8 @@
 # Gene-labelled Manhattan with inset QQ plot (and optional further insets): fuma_manhattan() and its settings, the
-# FUMA locus placement on GRCh38, the known / novel rule and the IVW vs MR-MEGA inset data. Needs R/gwas_helpers.R
-# and, for labelled plots, the harmonised rsID map `.rs` and MHC38 (R/gwas_lookup.R). Sourced by
-# fig02_recurrence_manhattan.R and fig03_locus_miami.R; the occurrence Manhattan (figure 1) is drawn with the same
-# function by summary_stats/occurrence_meta/.
+# FUMA locus placement on GRCh38, the known / novel rule and the IVW vs MR-MEGA inset data. Needs gwas_core.R, and
+# from the caller NEWMA_DIR, DIR_RESOURCES, REF_DIR, OUT and PLOT_VERSION; labelled plots also need the harmonised rsID
+# map `.rs`. Sourced by summary_stats/reporting/ (fig02_recurrence_manhattan.R, fig03_locus_miami.R) and by
+# summary_stats/occurrence_meta/R/report_helpers.R (the occurrence Manhattan, figure 1).
 # ---- Labelled Manhattans: settings ----
 MH_SET <- list(
   # Where each FUMA locus's label comes from:

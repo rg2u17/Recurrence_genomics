@@ -1,5 +1,5 @@
 # =============================================================================
-# 09_upload_newma_aou.R -- AoU upload files from the LDSC-corrected leave-AoU-out meta (DIR_META/leaveout_ldsc/aou)
+# 10_upload_newma_aou.R -- AoU upload files from the LDSC-corrected leave-AoU-out meta (DIR_META/leaveout_ldsc/aou)
 # -----------------------------------------------------------------------------
 #   newma_xaou_ldsc_ivw_38.txt.gz         C+T source (aou/notebooks/05_prs_ct_build): all-ancestry leave-out IVW
 #   newma_xaou_ldsc_eur_ldpred2.txt.gz    LDpred2-auto input (aou/notebooks/08_ldpred2_weights): CHR POS A1 A2
@@ -8,7 +8,7 @@
 # Both are split into 90 MiB parts (upload_aou_ldsc/parts/) for the workbench upload.
 # Needs the lambda-GC leave-out metas too (08_leaveout_metas.R, GC = lambda): the cohort lists must match.
 # Output (DIR_PRS): upload_aou_ldsc/
-# Run from this folder: Rscript 09_upload_newma_aou.R
+# Run from this folder: Rscript 10_upload_newma_aou.R
 # =============================================================================
 source("config_local.R"); setwd(DIR_PRS)
 suppressMessages(library(data.table))

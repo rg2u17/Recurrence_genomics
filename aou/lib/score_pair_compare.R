@@ -3,7 +3,7 @@
 # tables' own cross-validated predictions.
 # -----------------------------------------------------------------------------
 # Defines occ_pair_compare() and rec_pair_compare(). Needs four_model_tables.R loaded first
-# (.fm_z, .fm_folds, .fm_design, .fm_lp). Pasted into 09_prs_case_control (section 9c).
+# (.fm_z, .fm_folds, .fm_design, .fm_lp). Sourced from ~/ by 09_prs_case_control (section 9c).
 # Same participants, folds (seed), within-ancestry standardisation and null models as
 # occ_two_model / rec_four_model, so each score's AUC / C here equals its value in the
 # four-model tables. The two scores are compared in the people who have both.

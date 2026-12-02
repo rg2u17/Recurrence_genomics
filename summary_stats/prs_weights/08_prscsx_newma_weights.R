@@ -5,7 +5,7 @@
 # IVW-combined (META) posterior. The scoring code wants CHR POS A1 A0 BETA on GRCh38, so the GRCh38
 # position is taken from the harmonised marker (chr:pos38:A:B) of that rsID.
 # Output (DIR_PRS): upload_<target>_ldsc/prscsx_newma_x<target>_ldsc_meta.txt
-#         (AoU: -> data/prs_external/ on the workbench; UKB: uploaded with 10_upload_newma_ukb.R)
+#         (AoU: -> data/prs_external/ on the workbench; UKB: uploaded with 12_upload_newma_ukb.R)
 # Run from this folder: TARGET=aou Rscript 08_prscsx_newma_weights.R (then TARGET=ukb)
 # =============================================================================
 source("config_local.R"); setwd(DIR_PRS)

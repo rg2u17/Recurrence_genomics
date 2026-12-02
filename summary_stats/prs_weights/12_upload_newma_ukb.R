@@ -1,15 +1,15 @@
 # =============================================================================
-# 10_upload_newma_ukb.R -- UK Biobank RAP upload files from the LDSC-corrected leave-UKB-out meta
+# 12_upload_newma_ukb.R -- UK Biobank RAP upload files from the LDSC-corrected leave-UKB-out meta
 # -----------------------------------------------------------------------------
-# The UK Biobank counterpart of 09_upload_newma_aou.R. Writes, in DIR_PRS/upload_ukb_ldsc/:
+# The UK Biobank counterpart of 10_upload_newma_aou.R. Writes, in DIR_PRS/upload_ukb_ldsc/:
 #   newma_xukb_ldsc_eur_ldpred2.txt.gz   LDpred2-auto input: CHR POS A1 A2 BETA SE NEFF (GRCh38) from the EUR
 #                                        leave-UKB-out IVW (All of Us EUR + FinnGen R12 + MVP EUR). NEFF = the EUR
 #                                        cohorts' summed effective N (4 / (1/cases + 1/controls)) x N / max N in the
-#                                        file, as in 09_upload_newma_aou.R.
+#                                        file, as in 10_upload_newma_aou.R.
 #   prscsx_newma_xukb_ldsc_meta.txt      written by 08_prscsx_newma_weights.R (TARGET=ukb): CHR POS A1 A0 BETA
 # Prints the md5 and size of both, for checking after the upload. Summary statistics only.
 # Next: the UK Biobank LDpred2-auto fit on the RAP (ukb/prs/).
-# Run from this folder: Rscript 10_upload_newma_ukb.R
+# Run from this folder: Rscript 12_upload_newma_ukb.R
 # =============================================================================
 source("config_local.R"); setwd(DIR_PRS)
 suppressMessages(library(data.table))

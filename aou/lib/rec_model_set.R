@@ -10,7 +10,7 @@
 # NRI and IDI; participant bootstrap CIs; IPCW decision curves; calibration deciles. With the
 # models Null | Null + EAU | Null + PRS | Null + EAU + PRS it returns rec_four_model's numbers.
 # Needs four_model_tables.R loaded first (.fm_z, .fm_folds, .fm_design, .fm_lp, .fm_ci,
-# .fm_reclass, .FM_RECLASS_NAMES, .fm_calib_groups). Pasted into 15_umod and 16_slc30a10.
+# .fm_reclass, .FM_RECLASS_NAMES, .fm_calib_groups). Sourced from ~/ by 15_umod and 16_slc30a10.
 #   per:   one row per stone former: IID, anc, time, status (first recurrence, uncapped), eau
 #          (EAU high risk at the index stone), the covariates, and the raw scores named in
 #          `scores` (each standardised within ancestry here, as z_<name>)

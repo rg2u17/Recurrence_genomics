@@ -6,8 +6,8 @@
 # locus_miami_xaou_ldsc_primary_genes.png / .pdf / .csv. Run from summary_stats/reporting/: Rscript fig03_locus_miami.R
 source("R/gwas_helpers.R")
 source("R/gwas_lookup.R")
-source("R/gwas_manhattan.R")
-source("R/gwas_occurrence_labels.R")
+source("../R/gwas_manhattan.R")
+source("../R/gwas_occurrence_labels.R")
 
 # Leave-AoU-out IVW (variants in >= 2 of its 6 cohorts; GC on each input): only its extent per chromosome is used,
 # for the genome axis. The marker is chr:pos:A:B with alleles in alphabetical order.

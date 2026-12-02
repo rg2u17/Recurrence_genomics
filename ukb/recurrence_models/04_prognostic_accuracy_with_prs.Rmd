@@ -3767,10 +3767,10 @@ for (cn in names(umod_res)) {
 }
 ```
 
-# Section E — Tuned C+T score (from prs/02_ct_evaluation.Rmd)
+# Section E — Tuned C+T score (from prs/06_ct_evaluation.Rmd)
 
 The any-event and per-event analyses repeated with the C+T combination chosen by the recurrence
-tuning in `prs/02_ct_evaluation.Rmd` (lowest mean rank over seven criteria), using the All of Us
+tuning in `prs/06_ct_evaluation.Rmd` (lowest mean rank over seven criteria), using the All of Us
 weights. Flags are the top quartile and top decile of the whole UK Biobank population. Selecting
 the best of many combinations on these data is optimistic.
 
@@ -3778,7 +3778,7 @@ the best of many combinations on these data is optimistic.
 TUNE_FILE   <- "prs_ct_recurrence_selection_ukb.csv"
 TUNE_SOURCE <- "AoU"                       # All of Us weights; "MA" for the meta-analysis weights
 if (!file.exists(TUNE_FILE)) {
-  cat("prs_ct_recurrence_selection_ukb.csv not found in the working directory -- knit prs/02_ct_evaluation.Rmd first.\n")
+  cat("prs_ct_recurrence_selection_ukb.csv not found in the working directory -- knit prs/06_ct_evaluation.Rmd first.\n")
 } else {
   tsel <- read.csv(TUNE_FILE, colClasses = c(clump = "character", p = "character"))
   tsel <- tsel[tsel$source == TUNE_SOURCE, ]
@@ -3905,7 +3905,7 @@ B_PWP   <- 200L
 NC_PWP  <- max(1L, parallel::detectCores() - 2L)
 PRS_P   <- c("1e-8", "1e-6", "1e-4", "0.01", "0.05", "0.1", "0.5", "1")
 # Every MA_score* file (UKB + BBJ + FinnGen meta-analysis) is sign-inverted: higher SCORE = lower
-# risk (occurrence OR < 1 in every grid cell; see MA_SIGN in prs/02_ct_evaluation.Rmd). It is negated on reading.
+# risk (occurrence OR < 1 in every grid cell; see MA_SIGN in prs/06_ct_evaluation.Rmd). It is negated on reading.
 .read_profile <- function(f) {
   d <- data.table::fread(f); names(d) <- sub("^#", "", names(d))
   col <- intersect(c("SCORE", "SCORE1_SUM", "SCORESUM"), names(d))[1]

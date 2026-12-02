@@ -446,44 +446,23 @@ for (cl in unique(prs.result$Clump_Threshold)) {
 
 # Sub-analysis: AoU European-only summary statistics
 Repeats the grid above with weights from the All of Us European-ancestry occurrence GWAS (GRCh38),
-with the same clumping (r² 0.1, 250 / 500 kb), thresholds, covariates and model. The preparation chunk
-writes the PLINK inputs to the working directory; `01_ct_plink.sh aou_eur` scores UK Biobank on the RAP; the
-grid chunks run once the `AoU_EUR_score_*` profiles are in the working directory.
+with the same clumping (r² 0.1, 250 / 500 kb), thresholds, covariates and model. `01_ct_weights.R` writes
+the PLINK inputs and `02_ct_plink.sh aou_eur` scores UK Biobank on the RAP; the grid chunks run once the
+`AoU_EUR_score_*` profiles are in the working directory.
 
-## Prepare the AoU EUR weights
+## AoU EUR score files
 ```{r aou-eur-prep}
-# All of Us European GWAS, one file per chromosome
-aou_eur_ss  <- sprintf("chr%d_eur.KSD.glm.logistic.hybrid.gz", 1:22)
-aou_eur_prs <- "aou_v9_eur_ksd_for_prs.txt"
+# Weights written by 01_ct_weights.R; UK Biobank profiles from 02_ct_plink.sh aou_eur
 eur_p.threshold <- c("1e-8","1e-6","1e-4","0.01","0.05","0.1","0.5","1")
 eur_clumps      <- c("250", "500")
 eur_profiles <- sprintf("AoU_EUR_score_%skb.%s.profile",
                         rep(eur_clumps, each = length(eur_p.threshold)), eur_p.threshold)
 have_eur <- all(file.exists(eur_profiles))
-
-if (!file.exists(aou_eur_prs) && all(file.exists(aou_eur_ss))) {
-  # A1 is the effect allele (REF in some rows, ALT in others); OMITTED is the other
-  # allele. BETA is already log-odds. hide-covar was used, so every row is TEST == ADD.
-  ss <- data.table::rbindlist(lapply(aou_eur_ss, data.table::fread,
-                                     select = c("#CHROM", "POS", "ID", "A1", "OMITTED", "TEST",
-                                                "BETA", "P", "ERRCODE")))
-  ss <- ss[TEST == "ADD" & ERRCODE %in% c(".", "") & is.finite(BETA) & P > 0 & P <= 1]
-  ss <- ss[!duplicated(ID) & !duplicated(ID, fromLast = TRUE)]
-  data.table::fwrite(ss[, .(SNP = ID, A1, A2 = OMITTED, BETA, P, CHR = `#CHROM`, BP = POS)],
-                     aou_eur_prs, sep = " ")
-  data.table::fwrite(ss[, .(ID, P)], sub("for_prs.txt$", "SNP.pvalue", aou_eur_prs),
-                     sep = " ", col.names = FALSE)
-  writeLines(sprintf("%s 0 %s", eur_p.threshold, eur_p.threshold),
-             "aou_v9_eur_range_list")
-  rm(ss); invisible(gc())
-}
-cat("weights file:", if (file.exists(aou_eur_prs)) aou_eur_prs else "NOT WRITTEN (source GWAS missing)", "\n")
 cat("UKB profiles present:", sum(file.exists(eur_profiles)), "of", length(eur_profiles), "\n")
 ```
 
-## Score UK Biobank on the RAP
-`01_ct_plink.sh aou_eur`, against the genome-wide bfile used for `AoU_score_*`. The `SNP` column is
-`chrN:pos:REF:ALT` on GRCh38 and must match the bfile's variant IDs.
+Scored with `02_ct_plink.sh aou_eur` against the genome-wide bfile used for `AoU_score_*`. The `SNP` column
+is `chrN:pos:REF:ALT` on GRCh38 and must match the bfile's variant IDs.
 
 ## Create null models for p-thresholds
 ```{r aou-eur-grid, eval = have_eur}
@@ -580,29 +559,14 @@ cmp %>% group_by(Weights) %>% slice_max(R2, n = 1) %>% ungroup() %>%
 # Sub-analysis: UK Biobank European weights in UK Biobank (in-sample)
 Weights from the UK Biobank European WGS occurrence GWAS, scored in UK Biobank. This is **in-sample**
 (the GWAS was estimated on these participants) and is flagged as such. The same profiles feed the
-recurrence tuning below (source "UKB EUR"). Scoring: `01_ct_plink.sh ukb_eur` on the RAP; the grid runs
+recurrence tuning below (source "UKB EUR"). Weights: `01_ct_weights.R`; scoring: `02_ct_plink.sh ukb_eur` on the RAP; the grid runs
 once the `UKB_EUR_score_*` profiles are in the working directory.
 
 ```{r ukb-eur-prep}
-ukb_eur_ss  <- "plink_wgs_ksd_no_ksd_gwas_add.txt.gz"
-ukb_eur_prs <- "ukb_eur_ksd_for_prs.txt"
+# Weights written by 01_ct_weights.R; UK Biobank profiles from 02_ct_plink.sh ukb_eur
 ukb_eur_profiles <- sprintf("UKB_EUR_score_%skb.%s.profile",
                             rep(eur_clumps, each = length(eur_p.threshold)), eur_p.threshold)
 have_ukbeur <- all(file.exists(ukb_eur_profiles))
-if (!file.exists(ukb_eur_prs) && file.exists(ukb_eur_ss)) {
-  # plink2 --glm, ADD rows only: A1 = effect allele, OMITTED = the other, OR -> log-odds.
-  ss <- data.table::fread(ukb_eur_ss)
-  names(ss) <- make.names(sub("^#", "X.", names(ss)))
-  ss <- ss[TEST == "ADD" & ERRCODE %in% c(".", "") & is.finite(OR) & OR > 0 & P > 0 & P <= 1]
-  ss <- ss[!duplicated(ID) & !duplicated(ID, fromLast = TRUE)]
-  data.table::fwrite(ss[, .(SNP = ID, A1, A2 = OMITTED, BETA = log(OR), P, CHR = X.CHROM, BP = POS)],
-                     ukb_eur_prs, sep = " ")
-  data.table::fwrite(ss[, .(ID, P)], sub("for_prs.txt$", "SNP.pvalue", ukb_eur_prs), sep = " ", col.names = FALSE)
-  writeLines(sprintf("%s 0 %s", eur_p.threshold, eur_p.threshold),
-             "ukb_eur_range_list")
-  rm(ss); invisible(gc())
-}
-cat("weights file:", if (file.exists(ukb_eur_prs)) ukb_eur_prs else "NOT WRITTEN (source GWAS missing)", "\n")
 cat("UKB EUR profiles present:", sum(file.exists(ukb_eur_profiles)), "of", length(ukb_eur_profiles), "\n")
 ```
 

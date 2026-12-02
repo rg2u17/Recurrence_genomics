@@ -15,14 +15,10 @@ Participant-level data never leave the workbench. Exported files are aggregate r
 1. Upload every file in `lib/` to the Jupyter home folder (`~/`). The notebooks load or source them from there:
    - `stone_cohort.py`: code lists and cohort SQL.
    - `recurrence_event_covariates.R`
-   - `four_model_tables.R`, `prs_splits.R`, `prs_splits_dca.R`, `prs_lowrisk_5y.R`, `score_pair_compare.R`, `score_ratio_compare.R`, `rec_model_set.R`: model comparison and PRS-coding functions. Notebooks 09, 15 and 16 also carry inline copies.
+   - `four_model_tables.R`, `prs_splits.R`, `prs_splits_dca.R`, `prs_lowrisk_5y.R`, `score_pair_compare.R`, `score_ratio_compare.R`, `rec_model_set.R`: model comparison and PRS-coding functions.
    - `gwas_sample_sizes_aou.R`: case/control and recurrence counts for every GWAS.
    - `export_aou_ksd_sumstats.py`: per-ancestry occurrence summary statistics for the meta-analysis. It keeps variants with MAF ≥ 1% and minor allele count ≥ 20.
-2. In each notebook's setup cell, set the workspace parameters:
-   - `CDR` / `CDR_INDEX`: the workspace's v9 CDR BigQuery dataset.
-   - The census date. It must match `CENSUS_TS` in `stone_cohort.py`.
-   
-   The workspace bucket is resolved at run time with the `wb` CLI.
+2. In each notebook's setup cell, set `CDR` / `CDR_INDEX`, the workspace's v9 CDR BigQuery dataset. The census date is `CENSUS_TS` in `stone_cohort.py`, read by every notebook that needs it, and the workspace bucket is resolved at run time with the `wb` CLI.
 3. Run every notebook from the same Jupyter home folder. Several notebooks read local files left there by earlier ones, as listed below.
 
 Requirements:
@@ -39,8 +35,8 @@ Requirements:
 - `ksd_exclude.csv` lists every participant with any stone-related code, including renal colic and obstruction. Non-cases in it are removed from the control pool, so controls are stone-free.
 
 **From `summary_stats/` (uploaded to the bucket by hand):**
-- `data/sumstats_newma/newma_xaou_ldsc_ivw_38.txt.gz` and `newma_xaou_ldsc_eur_ldpred2.txt.gz`: the leave-All-of-Us-out meta-analysis.
-- `data/prs_external/`: PRS-CSx weights and Cao et al. 2025 C+T weights.
+- `data/sumstats_newma/newma_xaou_ldsc_ivw_38.txt.gz`, `newma_xaou_ldsc_eur_ldpred2.txt.gz` and `newma_xaou_ldsc_{eas,afr,amr}_ldpred2.txt.gz`: the leave-All-of-Us-out meta-analysis.
+- `data/prs_external/`: PRS-CSx weights (`--meta` posteriors, and the population posteriors in `prscsx_pop/`) and Cao et al. 2025 C+T weights.
 - `data/sumstats_cao/cao2025_meta_ldpred2.txt.gz`
 
 **UK Biobank summary data (uploaded by hand):**
@@ -60,8 +56,8 @@ Requirements:
 | 05 | `05_prs_ct_build` | PRS | Clumping-and-thresholding scores for every discovery source; grid fit against recurrence | 02, 03, 04; `summary_stats/` meta; UK Biobank GWAS |
 | 06 | `06_ml_prs_frozen` | ML validation | The frozen UK Biobank PRS used by the ML models, plus a p < 1e-4 alternative | 05; UK Biobank bundles |
 | 07 | `07_ml_external_validation` | ML validation | External validation of the UK Biobank recurrence models (discrimination, calibration, ΔC over EAU, DCA, tiers, category comparison, paired model sets) | 02, 05, 06; UK Biobank bundles |
-| 08 | `08_ldpred2_weights` | PRS | LDpred2-auto weights: UK Biobank EUR; AoU EUR; leave-AoU-out meta (EUR); Cao 2025; AoU AFR/AMR/EAS with 1000 Genomes LD | 02, 03, 05; `summary_stats/` meta |
-| 09 | `09_prs_case_control` | PRS | Scores every weight set on the case-control sample; occurrence and recurrence by ancestry; four-model tables, paired comparisons, PRS splits, decision curves, risk groups, curves | 02, 03, 04, 05, 08; `summary_stats/` PRS-CSx weights |
+| 08 | `08_ldpred2_weights` | PRS | LDpred2-auto weights: UK Biobank EUR; AoU EUR; leave-AoU-out meta (EUR); Cao 2025; AoU AFR/AMR/EAS and the leave-AoU-out meta's EAS/AFR/AMR parts with 1000 Genomes LD | 02, 03, 05; `summary_stats/` meta |
+| 09 | `09_prs_case_control` | PRS | Scores every weight set on the case-control sample; occurrence and recurrence by ancestry; 70/30 training/test split with C+T tuning and learned ancestry weights in training; test-set four-model tables, paired comparisons, PRS splits, decision curves, risk groups, curves | 02, 03, 04, 05, 08; `summary_stats/` PRS-CSx weights; 13's EUR split if present |
 | 10 | `10_prs_recurrence_by_ancestry` | PRS (sensitivity) | Recurrence by ancestry for the C+T scores | 05, 08, 09 |
 | 11 | `11_ct_recurrence_tuning` | PRS (sensitivity) | C+T tuning for 5-year recurrence | 02, 03, 04, 05 |
 | 12 | `12_recurrence_genetic_subanalyses` | Locus follow-up | Genetic rules (chr16 locus, PRS) on the recurrence classifiers; predicted-pathogenic UMOD carriers; PRS and age at first stone | 02, 09, 11 |
@@ -128,4 +124,4 @@ flowchart TB
 | `lib/export_aou_ksd_sumstats.py` | per-ancestry occurrence summary statistics (MAF ≥ 1%, MAC ≥ 20) | `summary_stats/occurrence_meta/01_harmonise.R` |
 | `lib/gwas_sample_sizes_aou.R` | case, control and recurrence counts per GWAS and ancestry | `summary_stats/recurrence_gwas` |
 | 07 | aggregate validation results, one folder per model set | `ukb/ml/reporting/` |
-| 09, 13, 15, 16 | aggregate PRS and locus results (four-model tables, splits, curves, locus tables) | `summary_stats/reporting/`, `summary_stats/locus_followup/` |
+| 09, 13, 15, 16 | aggregate PRS and locus results (four-model tables, splits, curves, locus tables; 09's training-set C+T selection and learned weights) | `summary_stats/reporting/`, `summary_stats/locus_followup/` |

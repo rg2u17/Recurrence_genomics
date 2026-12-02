@@ -6,7 +6,7 @@
 # aou_recurrence_meta_manhattan.png (+ _qq.png; supplementary), spare_scan_comparison_insets.csv.
 # Run from summary_stats/reporting/: Rscript fig02_recurrence_manhattan.R
 source("R/gwas_helpers.R")
-source("R/gwas_manhattan.R")
+source("../R/gwas_manhattan.R")
 
 SCANS <- list()
 SCANS[["AoU | recurrence | meta"]] <- read_meta("spare_pooled")   # pooled SPARE = the recurrence meta (primary)

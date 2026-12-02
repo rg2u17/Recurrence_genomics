@@ -3,13 +3,13 @@
 # formers scored with the Updated MA that leaves UK Biobank out (external here):
 #   ldp  LDpred2-auto EUR  LDpred2_newMA_xUKB_EUR_score.sscore  (primary)
 #   csx  PRS-CSx META      PRSCSx_newMA_xUKB_score.sscore      (secondary)
-# Phenotypes as 08_four_model_tables.R: first recurrence from the index stone with EAU at the index stone; any
+# Phenotypes as 09_four_model_tables.R: first recurrence from the index stone with EAU at the index stone; any
 # event = every inter-event interval with EAU at its start. The phenotype file has no ancestry column, so there
 # is one panel (anc = "UKB") and the percentile is taken across all genotyped stone formers.
 # In : the scores from 06/07, pheno_allsf_nsf.txt, the recurrence hand-offs and four_model_tables.R,
 #      prs_splits.R and prs_lowrisk_5y.R from aou/lib, all in the working directory
 # Out: {prs_splits_lowrisk5y_recurrence_ukb,ukb_lowrisk_headline_vs_aou,ukb_newma_xukb_score_checks}.csv
-# Run: Rscript 09_lowrisk_replication.R (in that working directory)
+# Run: Rscript 10_lowrisk_replication.R (in that working directory)
 suppressMessages({ library(data.table); library(dplyr); library(survival) })
 source("four_model_tables.R")
 source("prs_splits.R")       # .ps_q
@@ -32,14 +32,14 @@ prs <- lapply(SCORES, read_score)
 miss <- names(SCORES)[sapply(prs, is.null)]
 if (length(miss)) cat("not yet downloaded (skipped):", paste(SCORES[miss], collapse = ", "), "\n")
 prs <- prs[!sapply(prs, is.null)]
-if (!length(prs)) stop("no score file in the working directory -- run 07_score_newma_xukb_rap.sh on the RAP and download the .sscore files")
+if (!length(prs)) stop("no score file in the working directory -- run 08_score_newma_xukb_rap.sh on the RAP and download the .sscore files")
 
 # ---- occurrence sample (genotyped, with sex + PCs) ----
 sf <- fread("pheno_allsf_nsf.txt")
 setnames(sf, paste0("genetic_principal_components_array_", 1:10), PCS)
 sf <- sf[, c("IID", "pheno", "age_at_recruitment", "sex", PCS), with = FALSE][, IID := as.character(IID)]
 
-# ---- recurrence: as 08_four_model_tables.R ----
+# ---- recurrence: as 09_four_model_tables.R ----
 tl <- fread("transitions_long_ukb.csv")[, participant_id := as.character(participant_id)]
 tl[, eau_high := as.integer(eau_risk == "high_risk")]
 last_d <- tl[, .(last_date = max(as.Date(last_date), na.rm = TRUE)), by = participant_id]

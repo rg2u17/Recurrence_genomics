@@ -3,7 +3,7 @@
 # or with EAU low risk (is any group below 20%?).
 # -----------------------------------------------------------------------------
 # Defines rec_lowrisk_5y(). Needs prs_splits.R (.ps_q) loaded first (and four_model_tables.R
-# before it). Pasted into 09_prs_case_control (section 10d); sourced by the UK Biobank
+# before it). Sourced from ~/ by 09_prs_case_control (section 10d) and by the UK Biobank
 # low-risk replication.
 # The score is ranked WITHIN ancestry (q = within-ancestry percentile, as every PRS split).
 # Two outcomes:

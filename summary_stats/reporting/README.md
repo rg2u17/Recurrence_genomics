@@ -30,7 +30,7 @@ figures carry a `.key` file, so a re-run redraws only what changed. A first run 
 
 | Output | Script | Inputs (upstream step) |
 |---|---|---|
-| Fig 1 occurrence Manhattan | `summary_stats/occurrence_meta/` (not here) | 13-cohort IVW + LDSC meta, FUMA job; uses `R/gwas_helpers.R`, `R/gwas_manhattan.R`, `R/gwas_occurrence_labels.R` |
+| Fig 1 occurrence Manhattan | `summary_stats/occurrence_meta/` (not here) | 13-cohort IVW + LDSC meta, FUMA job; uses `summary_stats/R/` (`gwas_core.R`, `gwas_manhattan.R`, `gwas_occurrence_labels.R`) |
 | Fig 2 `aou_recurrence_meta_dudbridge_manhattan.png` (Dudbridge-corrected); supplementary `aou_recurrence_meta_manhattan.png` (uncorrected); `spare_scan_comparison_insets.csv` | `fig02_recurrence_manhattan.R` | `DIR_AOU_GWAS/spare_method_compare/spare_pooled_sumstats.txt.gz`, `spare_mrmega_sumstats.txt.gz` (aou `03_spare_gwas` + recurrence_gwas AoU meta build); `DIR_RECUR/spare_pooled_ieb_dudbridge.txt.gz`, `DIR_RECUR/by_ancestry/spare_mrmega_ieb_dudbridge.txt.gz` (recurrence_gwas, index event bias) |
 | Fig 3 `locus_miami_xaou_ldsc_primary_genes.png/.pdf/.csv` | `fig03_locus_miami.R` | as the look-up below, plus `DIR_META/leaveout/aou/all_ivw.txt.gz` (genome axis) and `DIR_META/plots/primary_ivw_ldsc_12cohort_fuma_manhattan.csv` (occurrence_meta, figure 1 labels); `DIR_RESOURCES/cao2025_supplementary/41467_2025_58782_MOESM4_ESM.xls`, `reference/` |
 | Look-up of occurrence loci in recurrence: `newma_occ_loci_in_recurrence.csv`, `_tests.csv`, `_tests_noUMOD.csv`, `loci_meta_xaou_ivw_ldsc.csv`, `loci_meta_12cohort_ivw_ldsc_fuma.csv` | `table_occurrence_loci_in_recurrence.R` (`R/gwas_lookup.R`) | `DIR_META/leaveout_ldsc/aou/all_ivw.txt.gz`, `primary/new_meta_ivw_ldsc.txt.gz`, `harmonised/rsid_map.txt.gz` (occurrence_meta / prs_weights leave-out metas); `DIR_FUMA/FUMA_job790327`; `DIR_AOU_GWAS/{AFR,AMR,EAS,EUR}_SPARE/spare_chr*.txt.gz` (aou `03_spare_gwas`), pooled SPARE meta |
@@ -50,14 +50,20 @@ figures carry a `.key` file, so a re-run redraws only what changed. A first run 
 
 The PRS scripts also source `../../aou/lib/prs_splits.R` (split definitions).
 
-## Shared code (`R/`)
+## Shared code
+
+In `R/`, used only by these scripts:
 
 - `prs_helpers.R`: inputs, score grid, labels, reference estimates (Cao et al. 2025 published ORs; EAU high risk), `.save_by_anc`.
 - `prs_auc_figure.R`: the discrimination figure behind figures 10 and 11.
-- `gwas_helpers.R`: paths, thresholds, cached scan readers, clumping, Ensembl v86 gene annotation, label layout.
+- `gwas_helpers.R`: paths, cached scan readers, gene labels for lead tables; loads `../R/gwas_core.R`.
+- `gwas_lookup.R`: the look-up of occurrence loci in the recurrence scan.
+
+In `summary_stats/R/`, shared with `occurrence_meta/` (figure 1 and the occurrence loci table):
+
+- `gwas_core.R`: thresholds, palettes, distance clumping, figure caching, Ensembl v86 gene annotation, manual relabels, label layout.
 - `gwas_manhattan.R`: `fuma_manhattan()` (labelled or plain Manhattan with inset QQ and further insets), FUMA locus placement, known / novel rule.
 - `gwas_occurrence_labels.R`: the occurrence Manhattan's labels and known / novel lists.
-- `gwas_lookup.R`: the look-up of occurrence loci in the recurrence scan.
 
 ## Prepared inputs
 

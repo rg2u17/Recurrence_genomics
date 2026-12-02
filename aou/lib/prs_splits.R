@@ -4,8 +4,8 @@
 # -----------------------------------------------------------------------------
 # Defines occ_splits(), rec_splits(), prs_splits_forest(), prs_splits_mcf() and helpers
 # (.ps_*). Needs four_model_tables.R loaded first (.fm_z, .fm_folds, .fm_design, .fm_ci).
-# Sourced from ~/ by 13_spare_split_prs and by the UK Biobank analysis; pasted into
-# 09_prs_case_control (section 10a).
+# Sourced from ~/ by 09_prs_case_control (section 10a), 13_spare_split_prs and the UK Biobank
+# analysis.
 #
 # Splits (the score is standardised and ranked WITHIN ancestry; q = within-ancestry
 # percentile, 0-1):

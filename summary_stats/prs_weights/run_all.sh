@@ -28,5 +28,7 @@ TARGET=aou JOBS=$JOBS bash 07_run_prscsx_newma.sh
 TARGET=ukb JOBS=$JOBS bash 07_run_prscsx_newma.sh
 TARGET=aou Rscript 08_prscsx_newma_weights.R
 TARGET=ukb Rscript 08_prscsx_newma_weights.R
-Rscript 09_upload_newma_aou.R
-Rscript 10_upload_newma_ukb.R
+Rscript 09_prscsx_pop_weights.R
+Rscript 10_upload_newma_aou.R
+Rscript 11_upload_newma_aou_anc.R
+Rscript 12_upload_newma_ukb.R

@@ -1,7 +1,7 @@
 # prs_occurrence_summary(): occurrence (KSD vs no KSD) metrics for several polygenic scores in one target
 # sample, laid out after Cao et al. 2025 (Nat Commun) Fig. 4; prs_occurrence_figure() draws them. The same
 # function is used in 09_prs_case_control.ipynb, so both biobanks are analysed identically.
-# Sourced by 02_ct_evaluation.Rmd.
+# Sourced by 06_ct_evaluation.Rmd.
 #
 #   d       one row per person: Trait (1 = KSD, 0 = no KSD), anc (ancestry label), the
 #           covariates, one raw score column per model, and for panel D age_evt (age at

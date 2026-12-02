@@ -2,7 +2,8 @@
 
 Code for the UK Biobank (UKB) part of the project: stone episodes and recurrence, EAU high-risk
 ascertainment, the recurrent-event (PWP, frailty, Andersen–Gill) and prognostic-accuracy models,
-polygenic scores, the recurrence machine-learning models and the SPARE recurrent-event GWAS.
+the KSD occurrence GWAS, polygenic scores, the recurrence machine-learning models and the SPARE recurrent-event
+GWAS.
 Participant-level data are not included and stay within the UKB Research Analysis Platform (RAP) or the
 approved analysis environment.
 
@@ -12,6 +13,7 @@ approved analysis environment.
 |---|---|
 | `phenotype/` | Metabolic syndrome (ATP III), stone episodes and recurrence (both definitions), EAU criteria at every stone, per-stone covariates, presentation export |
 | `recurrence_models/` | Prognostic-accuracy grid search and recurrent-event models, PWP sensitivity analyses, PRS + EAU recurrent-event models, shared helpers |
+| `occurrence_gwas/` | KSD vs no-KSD GWAS in European-ancestry participants on the RAP (plink2, WGS BGEN) |
 | `prs/` | C+T and LDpred2 scoring in UKB, C+T evaluation and recurrence tuning, four-model tables, low-risk replication (see `prs/README.md`) |
 | `ml/` | Recurrence machine-learning pipeline (see `ml/README.md`) |
 | `spare_gwas/` | SPARE recurrent-event GWAS on the RAP |
@@ -30,7 +32,7 @@ needs into that step's working directory. Two exceptions:
 
 - `ml/` keeps its own layout (`R/`, `python/`, `reporting/`) and is run from a copy of the `ml/` folder;
   see `ml/README.md`.
-- The RAP shell scripts (`prs/01`, `05`, `07`, `spare_gwas/02`) read the RAP's standard bulk-data
+- The RAP shell scripts (`occurrence_gwas/01`, `prs/02`, `05`, `08`, `spare_gwas/02`) read the RAP's standard bulk-data
   locations where needed, set as named variables at the top of each script.
 
 ## Recurrence definitions
@@ -100,7 +102,18 @@ In the grid step's working directory, after step 1.
 - **Writes:** `pwp_uncapped_sensitivity_ukb.csv`, `pwp_uncapped_sensitivity_metrics_ukb.csv`,
   `presentation_effect_{hr,by_stone,km,metrics}_ukb.csv`.
 
-### 3. Polygenic scores and the PRS recurrence models
+### 3. KSD occurrence GWAS (RAP)
+
+The same model and variant filters as the All of Us occurrence GWAS (`aou/notebooks/04_ksd_gwas.ipynb`).
+
+- **Place in the working directory:** `01_ksd_gwas_plink2.sh`, `02_combine_chromosomes.R`, `pheno_allsf_nsf.txt`
+  and `ukb_eur_keep.txt` (see "Prepared inputs").
+- **Run:** `BGEN_DIR=<folder> BGEN_PREFIX=<file name with {CHR}> bash 01_ksd_gwas_plink2.sh`, pointing at the
+  WGS BGEN files in the RAP bulk folder; then `Rscript 02_combine_chromosomes.R`.
+- **Writes:** `ukb_chr{1..22}.pheno.glm.logistic.hybrid`; `plink_wgs_ksd_no_ksd_gwas.txt` (every term) and
+  `plink_wgs_ksd_no_ksd_gwas_add.txt.gz` (variant terms), used by `prs/` and `summary_stats/`.
+
+### 4. Polygenic scores and the PRS recurrence models
 
 The scoring and evaluation steps are in `prs/` (scripts, inputs and outputs per step in
 `prs/README.md`). Then `recurrence_models/04_prognostic_accuracy_with_prs.Rmd`:
@@ -116,7 +129,7 @@ The scoring and evaluation steps are in `prs/` (scripts, inputs and outputs per 
     `MA_score_{250,500}.<p>.profile`, `AoU_EUR_score_{250,500}kb.<p>.profile`,
     `UKB_EUR_score_{250,500}kb.<p>.profile`; `LDpred2_AoU_EUR_score.sscore`,
     `LDpred2_UKB_EUR_score.sscore`; and `prs_ct_recurrence_selection_ukb.csv` from
-    `prs/02_ct_evaluation.Rmd`. Score sets that are missing are skipped.
+    `prs/06_ct_evaluation.Rmd`. Score sets that are missing are skipped.
 - **Run:** `Rscript -e 'rmarkdown::render("04_prognostic_accuracy_with_prs.Rmd")'` or `Rscript run_all.R prs`.
 - **Writes (aggregate):** `prs_metrics_*_ukb.csv`, `prs_per_event_{metrics,pairs}_*_ukb.csv`,
   `prs_tuned_ct_source_ukb.csv`, `prs_ldpred2_source_ukb.csv`, `prs_pwp_eur_ukb.csv`,
@@ -128,12 +141,12 @@ The scoring and evaluation steps are in `prs/` (scripts, inputs and outputs per 
   `pwp_mcf_*_rr.csv`, `frailty_hr_eau_prs_ukb.csv`, `umod_collapsed_*_ukb.csv`, and the PDF figures
   `prs_*`, `pwp_*prs*`, `frailty_hr_forest_ukb`, `umod_collapsed_*`.
 
-### 4. Recurrence machine learning
+### 5. Recurrence machine learning
 
 The pipeline in `ml/`, run from a copy of the `ml/` folder (see `ml/README.md`). It reads the grid
 hand-offs of both definitions from `original/` and `icd_pair/` inside that folder.
 
-### 5. SPARE recurrent-event GWAS (RAP)
+### 6. SPARE recurrent-event GWAS (RAP)
 
 - **Place in the working directory:** `01_phenotype_and_null_model.R`, `02_genotypes_to_bed.sh`,
   `03_run_spare.R`, and the hand-offs `event_dates_long_ukb.csv` and `transitions_long_ukb.csv` (step 1
@@ -149,11 +162,11 @@ hand-offs of both definitions from `original/` and `icd_pair/` inside that folde
   `spare_ukb_eur.txt.gz` (step 3). Steps 1 and 3 upload their outputs to `spare_gwas_ukb/` in the RAP
   project, from which the next step reads them.
 
-### rap/: steps 1–3 in one working directory
+### rap/: steps 1, 2 and 4 in one working directory
 
 `run_all.R` runs the four `recurrence_models` steps (`grid`, `sensitivity`, `presentation`, `prs`), each in
 its own R process, after checking that their inputs are in the working directory. Place `run_all.R` and
-`install_packages.R` in a working directory that holds the scripts and inputs of steps 1–3, all side by
+`install_packages.R` in a working directory that holds the scripts and inputs of steps 1, 2 and 4, all side by
 side, then:
 
 ```bash
@@ -170,19 +183,20 @@ Participant-level files must stay on the RAP or in the approved environment.
 
 | File | Written by | Read by | Level |
 |---|---|---|---|
-| `event_dates_long_ukb.csv` (participant_id, event_num, event_date) | recurrence_models/01 | recurrence_models/02, 03, 04; prs/02, 08, 09; ml; spare_gwas/01 | participant |
-| `transitions_long_ukb.csv` (participant_id, transition, from_event_num, time_to_next_years, had_next_event, prior_gap_months, eau_risk, last_date, ...) | recurrence_models/01 | recurrence_models/02, 03, 04; prs/02, 08, 09; ml; spare_gwas/01 | participant |
+| `event_dates_long_ukb.csv` (participant_id, event_num, event_date) | recurrence_models/01 | recurrence_models/02, 03, 04; prs/06, 09, 10; ml; spare_gwas/01 | participant |
+| `transitions_long_ukb.csv` (participant_id, transition, from_event_num, time_to_next_years, had_next_event, prior_gap_months, eau_risk, last_date, ...) | recurrence_models/01 | recurrence_models/02, 03, 04; prs/06, 09, 10; ml; spare_gwas/01 | participant |
 | `dates_detailed_ukb.csv` (index_date ... fifth_date, n_recurrences) | recurrence_models/01 | recurrence_models/02, 03, 04; ml | participant |
 | `event_covariates_ukb.rds` (`m6`, `w30`: per-stone EAU, presentation, interventions, age) | recurrence_models/01 | recurrence_models/02, 03, 04; ml | participant |
 | `pmhx_cleaned_1.rds` … `pmhx_cleaned_4.rds` (EAU criteria as of stones 1–4) | recurrence_models/01 | recurrence_models/04; ml | participant |
-| `age_at_first_stone_df.rds` | recurrence_models/01 | recurrence_models/04; prs/02, 08, 09; ml | participant |
+| `age_at_first_stone_df.rds` | recurrence_models/01 | recurrence_models/04; prs/06, 09, 10; ml | participant |
 | `event_presentation_ukb.csv` | recurrence_models/01 (or phenotype/05) | ml | participant |
 | `eau_conditions_index_ukb.csv` | recurrence_models/01 | not read by released code | participant |
 | `ag_pheno_ukb.tsv`, `ukb_spare_eids.txt`, `obj_null_ukb_eur.rds` | spare_gwas/01 (RAP project folder `spare_gwas_ukb/`) | spare_gwas/02, 03 | participant |
-| `*.profile`, `*.sscore` | prs/01, 05, 07 (RAP) | prs/02, 08, 09; recurrence_models/04; ml | participant |
-| `prs_ct_recurrence_selection_ukb.csv` | prs/02 | recurrence_models/04 | aggregate |
+| `*.profile`, `*.sscore` | prs/02, 05, 08 (RAP) | prs/06, 09, 10; recurrence_models/04; ml | participant |
+| `prs_ct_recurrence_selection_ukb.csv` | prs/06 | recurrence_models/04 | aggregate |
 | `recurrent_event_*_ukb.csv`, `prs_recurrent_event_*_ukb.csv` | recurrence_models/01, 04 | `recurrent_event_joint.R` | aggregate |
-| `spare_ukb_eur.txt.gz` | spare_gwas/03 | `summary_stats/` | aggregate |
+| `plink_wgs_ksd_no_ksd_gwas.txt`, `plink_wgs_ksd_no_ksd_gwas_add.txt.gz` | occurrence_gwas/02 | prs/01, 04; `summary_stats/` | aggregate |
+| `spare_ukb_eur.txt.gz` | spare_gwas/03 | released summary statistics | aggregate |
 
 Aggregate CSV/PDF/HTML outputs may leave the RAP under the UK Biobank rules; check tables for small cells
 first.
@@ -210,7 +224,9 @@ code applies `janitor::clean_names()` where noted in the scripts):
 - `UMOD_collapsed_genotype.csv`: per-participant UMOD rare-variant carrier status — an id column
   (`participant_id`, `eid`, `iid`, `f.eid` or `id`), `LikelyPathogenic_carrier`, `VUS_high_interest_carrier`
   (≥ 1 = carrier).
-- Genotypes on the RAP: DRAGEN WGS PLINK 2 files per chromosome (`ukb24308_c{CHR}_b0_v1`, SPARE GWAS) and
+- `ukb_eur_keep.txt`: the European-ancestry participants of the occurrence GWAS (`FID`, `IID`).
+- Genotypes on the RAP: DRAGEN WGS BGEN files per chromosome (occurrence GWAS), DRAGEN WGS PLINK 2 files per
+  chromosome (`ukb24308_c{CHR}_b0_v1`, SPARE GWAS) and
   the genome-wide GRCh38 PLINK bfile used for scoring (`prs/`).
 - C+T score files with no producing commands here: `AoU_score.<p>.profile`, `MA_score.<p>.profile`,
   `AoU_score_<clump>kb.<p>.profile`, `MA_score_<clump>.<p>.profile` (see `prs/README.md` for the full

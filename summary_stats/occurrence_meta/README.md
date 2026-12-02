@@ -45,7 +45,7 @@ Run every script from this folder. `config_local.R` / `config_local.sh` read the
 | 20 | `20_mrmega_leaveout_aou.sh` | Leave-AoU-out MR-MEGA, `--gc --gco --pc 2` |
 | 21 | `21_fuma_leaveout_aou.R` | FUMA input for the leave-AoU-out MR-MEGA |
 
-`R/report_helpers.R` holds the plotting and labelling helpers that 11 and 13 share: settings, nearest-gene lookup, published-locus lists, FUMA locus placement, the labelled Manhattan and the label lists.
+`R/report_helpers.R` sets the paths and figure settings that 11 and 13 share and loads the GWAS helpers in `summary_stats/R/` (also used by `reporting/`): nearest-gene lookup, published-locus lists, FUMA locus placement, the labelled Manhattan and the label lists.
 
 ## Prepared inputs
 
@@ -55,7 +55,7 @@ Run every script from this folder. `config_local.R` / `config_local.sh` read the
 | `DIR_SUMSTATS/hum0197.v3.BBJ.Uro.v1.zip` | BioBank Japan urolithiasis (GRCh37) | NBDC Human Database hum0197 v3, https://humandbs.dbcls.jp/en/hum0197-v3 |
 | `DIR_SUMSTATS/n20.tsv` | China Kadoorie Biobank N20 (GRCh37, decrypted) | CKB, on application (https://www.ckbiobank.org); **may not be redistributed** |
 | `DIR_SUMSTATS/mvp/mvp_ksd_{eur,afr,his}.tsv.gz` | MVP calculus of kidney, EUR / AFR / HIS | GWAS Catalog GCST90476145, GCST90478566, GCST90476144 (https://www.ebi.ac.uk/gwas/studies/) |
-| `DIR_UKB_GWAS/plink_wgs_ksd_no_ksd_gwas_add.txt.gz` | UK Biobank WGS GWAS (plink2 `--glm`) | this project's UK Biobank analysis |
+| `DIR_UKB_GWAS/plink_wgs_ksd_no_ksd_gwas_add.txt.gz` | UK Biobank WGS GWAS (plink2 `--glm`) | `ukb/occurrence_gwas/` |
 | `DIR_AOU_GWAS/<ANC>/chr<N>_<anc>.KSD.glm.logistic.hybrid[.gz]` | All of Us GWAS per ancestry | `aou/notebooks/04_ksd_gwas` |
 | `DIR_RESOURCES/hg19ToHg38.over.chain` | liftOver chain | https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz (gunzipped) |
 | `DIR_RESOURCES/ref_1kg/ldblk_1kg_{eur,eas,afr,amr}/` | PRS-CSx 1000 Genomes LD blocks | https://github.com/getian107/PRScsx (LD reference panels) |

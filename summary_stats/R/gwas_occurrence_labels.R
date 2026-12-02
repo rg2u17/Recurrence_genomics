@@ -1,5 +1,5 @@
 # Labels of the occurrence Manhattan (figure 1) by FUMA genomic risk locus, and the known / novel lists used for its
-# colours; the locus Miami (figure 3) takes its names from that Manhattan. Needs MHC38 (R/gwas_lookup.R).
+# colours; the locus Miami (figure 3) takes its names from that Manhattan. Needs MHC38 (gwas_core.R).
 # NM_RELABEL: label per FUMA locus number (NA = unlabelled); † = no gene within 250 kb (labelled by position);
 # * = lead SNP not near a protein-coding gene (FUMA's nearest gene kept).
 NM_RELABEL <- c(`4` = "chr1:88.2M†", `58` = "chr10:9.2M†",   # novel, no gene within 250 kb: position, marked †

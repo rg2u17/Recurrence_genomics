@@ -8,7 +8,6 @@
 # Harmonised rsID map (unique rsIDs), used to place FUMA's hg19 loci on GRCh38
 .rs <- fread(file.path(NEWMA_DIR, "harmonised", "rsid_map.txt.gz"))
 .rs <- .rs[!(duplicated(rsid) | duplicated(rsid, fromLast = TRUE))]
-MHC38 <- c(28510120, 33480577)                                    # GRCh38 extended MHC
 
 rec_meta <- read_meta("spare_pooled")                             # pooled SPARE scan = the recurrence meta
 setkey(rec_meta, CHR, BP)

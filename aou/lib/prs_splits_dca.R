@@ -3,7 +3,7 @@
 # -----------------------------------------------------------------------------
 # Defines rec_splits_dca(). Needs four_model_tables.R (.fm_z, .fm_folds, .fm_design, .fm_lp)
 # and prs_splits.R (.ps_q, .ps_quint, .ps_cv_split_iv, .ps_split_cols) loaded first.
-# Pasted into 09_prs_case_control (section 10c).
+# Sourced from ~/ by 09_prs_case_control (section 10c).
 # Outcome (as rec_four_model): ANY-EVENT, one row per transition, the next stone within
 # H years of the interval's start. Models (5-fold cross-validated 5-year Cox risk on the intervals, exactly as
 # rec_four_model; folds by participant as rec_four_model and rec_splits):

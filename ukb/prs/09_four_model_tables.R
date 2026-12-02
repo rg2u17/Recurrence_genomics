@@ -6,13 +6,13 @@
 #      (transitions_long_ukb.csv, event_dates_long_ukb.csv, age_at_first_stone_df.rds) and four_model_tables.R
 #      from aou/lib, all in the working directory
 # Out: four_model_{occurrence,recurrence}{,_reclass,_calib,_dca}_ukb_dryrun.csv
-# Run: Rscript 08_four_model_tables.R (in that working directory)
+# Run: Rscript 09_four_model_tables.R (in that working directory)
 suppressMessages({ library(data.table); library(dplyr); library(survival); library(pROC) })
 source("four_model_tables.R")
 FM_K <- 5L; FM_B <- 200L; FM_H <- 5; FM_MIN <- 20L; FM_SEED <- 1L
 PCS  <- paste0("PC", 1:10)
 
-# ---- scores: C+T 250 kb, p < 1e-4; the MA series is sign-inverted (02_ct_evaluation.Rmd, MA_SIGN) ----
+# ---- scores: C+T 250 kb, p < 1e-4; the MA series is sign-inverted (06_ct_evaluation.Rmd, MA_SIGN) ----
 SCORES <- data.frame(
   key   = c("ma", "aou"),
   label = c("UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)", "Old AoU KSD GWAS (C+T 250 kb, p < 1e-4)"),
@@ -31,7 +31,7 @@ occ <- merge(sf[, c("IID", "pheno", "age_at_recruitment", "sex", PCS), with = FA
 stopifnot(all(occ$pheno %in% 0:1))
 COV_OCC <- c("age_at_recruitment", "sex", PCS)
 
-# ---- recurrence: intervals from every recorded event, EAU time-varying (as 02_ct_evaluation.Rmd) ----
+# ---- recurrence: intervals from every recorded event, EAU time-varying (as 06_ct_evaluation.Rmd) ----
 tl <- fread("transitions_long_ukb.csv")[, participant_id := as.character(participant_id)]
 tl[, eau_high := as.integer(eau_risk == "high_risk")]
 last_d <- tl[, .(last_date = max(as.Date(last_date), na.rm = TRUE)), by = participant_id]

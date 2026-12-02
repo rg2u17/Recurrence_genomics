@@ -4,13 +4,13 @@
 # plink2 --glm logistic regression with Firth fallback, adjusted for age at recruitment, sex and PCs 1-10,
 # variants filtered within the analysed samples (--geno 0.05, --maf 0.01, --mac 20, --hwe 1e-6).
 # In : pheno_allsf_nsf.txt (FID, IID, pheno 1 = KSD / 0 = no KSD, covariates; see ukb/README.md), KEEP (the
-#      European-ancestry participants, FID IID), and the WGS BGEN + .sample file per chromosome: BGEN_DIR holds
-#      them, BGEN_PREFIX is the file name with {CHR} where the chromosome number goes.
+#      European-ancestry participants, FID IID), and the DRAGEN WGS BGEN + .sample file per chromosome
+#      (ukb24309_c{CHR}_b0_v1, in the project's mounted DRAGEN BGEN folder; override with BGEN_DIR / BGEN_PREFIX).
 # Out: ukb_chr{CHR}.pheno.glm.logistic.hybrid (+ .log) in the working directory, combined by 02_combine_chromosomes.R.
-# Run: BGEN_DIR=<folder> BGEN_PREFIX=<name with {CHR}> bash 01_ksd_gwas_plink2.sh [first chr] [last chr]
+# Run: bash 01_ksd_gwas_plink2.sh [first chr] [last chr]
 set -euo pipefail
-BGEN_DIR=${BGEN_DIR:?set BGEN_DIR to the RAP folder holding the WGS BGEN files}
-BGEN_PREFIX=${BGEN_PREFIX:?set BGEN_PREFIX to the BGEN file name without extension, with {CHR} for the chromosome}
+BGEN_DIR=${BGEN_DIR:-"/mnt/project/Bulk/DRAGEN WGS/DRAGEN population level WGS variants, BGEN format [500k release]"}
+BGEN_PREFIX=${BGEN_PREFIX:-"ukb24309_c{CHR}_b0_v1"}
 PHENO=${PHENO:-pheno_allsf_nsf.txt}
 KEEP=${KEEP:-ukb_eur_keep.txt}
 THREADS=${THREADS:-$(nproc)}

@@ -108,8 +108,9 @@ The same model and variant filters as the All of Us occurrence GWAS (`aou/notebo
 
 - **Place in the working directory:** `01_ksd_gwas_plink2.sh`, `02_combine_chromosomes.R`, `pheno_allsf_nsf.txt`
   and `ukb_eur_keep.txt` (see "Prepared inputs").
-- **Run:** `BGEN_DIR=<folder> BGEN_PREFIX=<file name with {CHR}> bash 01_ksd_gwas_plink2.sh`, pointing at the
-  WGS BGEN files in the RAP bulk folder; then `Rscript 02_combine_chromosomes.R`.
+- **Run:** `bash 01_ksd_gwas_plink2.sh`, which reads the DRAGEN WGS BGEN files (`ukb24309_c{CHR}_b0_v1.bgen` and
+  `.sample`) from the mounted DRAGEN BGEN bulk folder (set `BGEN_DIR` if the folder differs); then
+  `Rscript 02_combine_chromosomes.R`.
 - **Writes:** `ukb_chr{1..22}.pheno.glm.logistic.hybrid`; `plink_wgs_ksd_no_ksd_gwas.txt` (every term) and
   `plink_wgs_ksd_no_ksd_gwas_add.txt.gz` (variant terms), used by `prs/` and `summary_stats/`.
 

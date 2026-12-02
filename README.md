@@ -5,7 +5,7 @@ Code for clinical and genomic prediction of kidney stone disease (KSD) occurrenc
 ## Author: 
 - Rob Geraghty 
 - Newcastle University 
-- ORCID [0000-0002-9128-5173](https://orcid.org/0000-0002-9128-5173.
+- ORCID [0000-0002-9128-5173](https://orcid.org/0000-0002-9128-5173)
 
 ## This Repo covers:
 

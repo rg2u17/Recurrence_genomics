@@ -1,8 +1,13 @@
 # ksd-genomics
 
-Code for clinical and genomic prediction of kidney stone disease (KSD) occurrence and recurrence in UK Biobank and All of Us, by Robert M. Geraghty (Newcastle University; ORCID [0000-0002-9128-5173](https://orcid.org/0000-0002-9128-5173)).
+Code for clinical and genomic prediction of kidney stone disease (KSD) occurrence and recurrence in UK Biobank and All of Us
 
-It covers:
+## Author: 
+Rob Geraghty 
+Newcastle University 
+ORCID [0000-0002-9128-5173](https://orcid.org/0000-0002-9128-5173.
+
+## This Repo covers:
 
 - **Recurrence phenotyping and clinical risk stratification:** symptomatic stone episodes, recurrence, and the European Association of Urology (EAU) risk criteria, in UK Biobank and All of Us.
 - **Recurrence prediction models:** machine-learning and recurrent-event models developed in UK Biobank and validated externally in All of Us.

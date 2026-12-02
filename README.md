@@ -33,9 +33,9 @@ In UK Biobank, the dates of ICD-coded hospital diagnoses are assigned in two way
 - Geraghty RM, Lovegrove CE, Sagoo GS, Sayer JA, Howles SA. Utility of the European Association of Urology risk stratification recommendation to predict likelihood of future kidney stone events. *BJU Int* 2026. [doi:10.1111/bju.70525](https://doi.org/10.1111/bju.70525)
   - Code: `ukb/phenotype/`, `ukb/recurrence_models/`, `aou/notebooks/01`–`02`.
 - *Investigation of Genetic Loci and Development of a Polygenic Risk Score for Kidney Stone Recurrence.* Manuscript in preparation.
-  - Code: the GWAS, polygenic scores and locus follow-up (`aou/notebooks/03`–`05`, `08`–`16`, `summary_stats/`, `ukb/prs/`, `ukb/spare_gwas/`).
+  - Code: the GWAS, polygenic scores and locus follow-up (`aou/notebooks/03`–`05`, `08`–`13`, `15`–`16`, `summary_stats/`, `ukb/prs/`, `ukb/spare_gwas/`).
 - Geraghty RM. *Development and Feasibility Evaluation of a New Standard of Care for Investigation of Patients with Kidney Stone Disease: A Multi-Omic Machine Learning Approach.* PhD thesis, Newcastle University, 2026.
-  - Code: all of the above, plus the recurrence prediction models (`ukb/ml/`, `aou/notebooks/06`–`07`).
+  - Code: all of the above, plus the recurrence prediction models (`ukb/ml/`, `aou/notebooks/06`, `07`, `14`).
 
 ## Repository layout
 
@@ -46,19 +46,16 @@ In UK Biobank, the dates of ICD-coded hospital diagnoses are assigned in two way
 | [`summary_stats/`](summary_stats/README.md) | Any machine | meta-analysis, PRS weights, recurrence GWAS post-processing, locus follow-up, figures and tables (summary statistics and aggregate results only) |
 | [`dummy_data/`](dummy_data/README.md) | Any machine | synthetic UK Biobank-shaped extracts and synthetic PRS result tables for testing |
 
-Each folder's README gives its run order, inputs and outputs. The overall order:
+Each folder's README gives its run order, inputs and outputs. The biobank and summary-statistic steps interleave, because the PRS weights are built from a meta-analysis that includes the All of Us GWAS:
 
-1. **UK Biobank:**
-   1. phenotype;
-   2. recurrence models;
-   3. ML pipeline, whose slim model bundles are exported to All of Us.
-2. **All of Us:** notebooks `01`–`16`. Summary statistics and aggregate results are exported.
-3. **Summary statistics:**
-   1. occurrence meta-analysis;
-   2. PRS weights, uploaded back to All of Us (`05`, `08`, `09`) and the UK Biobank RAP (`ukb/prs/`);
-   3. recurrence GWAS;
-   4. locus follow-up;
-   5. figures and tables.
+1. **Phenotypes, models and GWAS in each biobank:**
+   - UK Biobank: phenotype, recurrence models, then the ML pipeline, whose slim model bundles are exported to All of Us.
+   - All of Us: notebooks `01`–`04`, exporting the occurrence summary statistics.
+2. **Meta-analysis and PRS weights** (`summary_stats/occurrence_meta/`, `prs_weights/`). The weights are uploaded to All of Us and to the UK Biobank RAP.
+3. **Scoring and follow-up in each biobank:**
+   - All of Us: notebooks `05`–`16`.
+   - UK Biobank: `ukb/prs/`, `ukb/recurrence_models/04`, and the SPARE GWAS (`ukb/spare_gwas/`).
+4. **Recurrence GWAS, locus follow-up, figures and tables** (`summary_stats/recurrence_gwas/`, `locus_followup/`, `reporting/`), from the aggregate results exported in step 3.
 
 ## Data access
 

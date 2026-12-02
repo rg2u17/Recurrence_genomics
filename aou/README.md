@@ -51,42 +51,72 @@ Requirements:
 
 ## Notebooks, in run order
 
-| # | Notebook | Purpose | Needs |
-|---|---|---|---|
-| 01 | `01_eau_risk` | Condition and procedure history of the stone cohort, for European Association of Urology (EAU) risk factors | CDR |
-| 02 | `02_recurrence_phenotype` | Symptomatic episodes, recurrence transitions, EAU high risk at each stone, AG/PWP frames; recurrence analyses (KM, discrimination, DCA, grid search, frailty, MCF); ancestry | 01 |
-| 03 | `03_spare_gwas` | SPARE recurrent-event GWAS: stone-former BEDs, covariates, null models, pooled (primary) and per-ancestry scans, top-up of ancestry-common variants | 02 |
-| 04 | `04_ksd_gwas` | KSD vs no-KSD GWAS per ancestry (plink2), chrX | prepared case lists |
-| 05 | `05_prs_ct_build` | Clumping-and-thresholding scores for every discovery source; grid fit against recurrence | 02, 03, 04 |
-| 06 | `06_ml_prs_frozen` | The frozen UK Biobank PRS used by the ML models, plus a p < 1e-4 alternative | 05 |
-| 07 | `07_ml_external_validation` | External validation of the UK Biobank recurrence models (discrimination, calibration, ΔC over EAU, DCA, tiers, category comparison, paired model sets) | 02, 05, 06, UK Biobank bundles |
-| 08 | `08_ldpred2_weights` | LDpred2-auto weights: UK Biobank EUR; AoU EUR; leave-AoU-out meta (EUR); Cao 2025; AoU AFR/AMR/EAS with 1000 Genomes LD | 02, 03, 05 |
-| 09 | `09_prs_case_control` | Scores every weight set on the case-control sample; occurrence and recurrence by ancestry; four-model tables, paired comparisons, PRS splits, decision curves, risk groups, curves | 02, 03, 04, 05, 08 |
-| 10 | `10_prs_recurrence_by_ancestry` | Recurrence by ancestry for the C+T scores (sensitivity analysis) | 05, 08, 09 |
-| 11 | `11_ct_recurrence_tuning` | C+T tuning for 5-year recurrence (sensitivity analysis) | 02, 03, 04, 05 |
-| 12 | `12_recurrence_genetic_subanalyses` | Genetic rules (chr16 locus, PRS) on the recurrence classifiers; predicted-pathogenic UMOD carriers; PRS and age at first stone | 02, 09, 11 |
-| 13 | `13_spare_split_prs` | Split-sample SPARE GWAS in EUR (70/30): LDpred2 and C+T recurrence PRS evaluated in the held-out set | 02, 03, 08, 09 |
-| 14 | `14_ldpred2_on_ml` | Whether the LDpred2 score adds to the non-PRS ML models | 07, 08 |
-| 15 | `15_umod` | rs77924615 / UMOD: recurrence by genotype, conditional and per-ancestry models, UTI mediation, uromodulin phenotype, rare variants, prognostic value over EAU | 02, 09, 12 |
-| 16 | `16_slc30a10` | rs4846607 / SLC30A10: joint models with neighbouring signals, in-sample LD, calcium-axis labs, prognostic value over EAU, rare variants | 02, 03, 09 |
+| # | Notebook | Stage | Purpose | Needs |
+|---|---|---|---|---|
+| 01 | `01_eau_risk` | Phenotype | Condition and procedure history of the stone cohort, for European Association of Urology (EAU) risk factors | CDR |
+| 02 | `02_recurrence_phenotype` | Phenotype | Symptomatic episodes, recurrence transitions, EAU high risk at each stone, AG/PWP frames; recurrence analyses (KM, discrimination, DCA, grid search, frailty, MCF); ancestry | 01 |
+| 03 | `03_spare_gwas` | GWAS | SPARE recurrent-event GWAS: stone-former BEDs, covariates, null models, pooled (primary) and per-ancestry scans, top-up of ancestry-common variants | 02 |
+| 04 | `04_ksd_gwas` | GWAS | KSD vs no-KSD GWAS per ancestry (plink2), chrX | prepared case lists |
+| 05 | `05_prs_ct_build` | PRS | Clumping-and-thresholding scores for every discovery source; grid fit against recurrence | 02, 03, 04; `summary_stats/` meta; UK Biobank GWAS |
+| 06 | `06_ml_prs_frozen` | ML validation | The frozen UK Biobank PRS used by the ML models, plus a p < 1e-4 alternative | 05; UK Biobank bundles |
+| 07 | `07_ml_external_validation` | ML validation | External validation of the UK Biobank recurrence models (discrimination, calibration, ΔC over EAU, DCA, tiers, category comparison, paired model sets) | 02, 05, 06; UK Biobank bundles |
+| 08 | `08_ldpred2_weights` | PRS | LDpred2-auto weights: UK Biobank EUR; AoU EUR; leave-AoU-out meta (EUR); Cao 2025; AoU AFR/AMR/EAS with 1000 Genomes LD | 02, 03, 05; `summary_stats/` meta |
+| 09 | `09_prs_case_control` | PRS | Scores every weight set on the case-control sample; occurrence and recurrence by ancestry; four-model tables, paired comparisons, PRS splits, decision curves, risk groups, curves | 02, 03, 04, 05, 08; `summary_stats/` PRS-CSx weights |
+| 10 | `10_prs_recurrence_by_ancestry` | PRS (sensitivity) | Recurrence by ancestry for the C+T scores | 05, 08, 09 |
+| 11 | `11_ct_recurrence_tuning` | PRS (sensitivity) | C+T tuning for 5-year recurrence | 02, 03, 04, 05 |
+| 12 | `12_recurrence_genetic_subanalyses` | Locus follow-up | Genetic rules (chr16 locus, PRS) on the recurrence classifiers; predicted-pathogenic UMOD carriers; PRS and age at first stone | 02, 09, 11 |
+| 13 | `13_spare_split_prs` | PRS | Split-sample SPARE GWAS in EUR (70/30): LDpred2 and C+T recurrence PRS evaluated in the held-out set | 02, 03, 08, 09 |
+| 14 | `14_ldpred2_on_ml` | ML validation | Whether the LDpred2 score adds to the non-PRS ML models | 07, 08 |
+| 15 | `15_umod` | Locus follow-up | rs77924615 / UMOD: recurrence by genotype, conditional and per-ancestry models, UTI mediation, uromodulin phenotype, rare variants, prognostic value over EAU | 02, 09, 12 |
+| 16 | `16_slc30a10` | Locus follow-up | rs4846607 / SLC30A10: joint models with neighbouring signals, in-sample LD, calcium-axis labs, prognostic value over EAU, rare variants | 02, 03, 09 |
+
+Notebook 04's summary statistics go into the meta-analysis in `summary_stats/`, whose leave-All-of-Us-out meta and PRS weights come back for 05, 08 and 09. Arrows show which notebook's outputs each notebook reads; dashed arrows are files moved in or out of the workbench.
 
 ```mermaid
-flowchart LR
-  01 --> 02
-  02 --> 03 --> 05
-  04 --> 05
-  02 --> 05 --> 06 --> 07
-  05 --> 08 --> 09
-  04 --> 09
-  09 --> 10
-  05 --> 11 --> 12
-  09 --> 12
-  09 --> 13
-  07 --> 14
-  08 --> 14
-  12 --> 15
-  09 --> 15
-  09 --> 16
+flowchart TB
+  cases[/"Prepared case lists"/]
+  ss[/"summary_stats/: meta-analysis, PRS weights"/]
+  ukb[/"UK Biobank: GWAS, ML model bundles"/]
+
+  subgraph PH["Phenotype"]
+    n01["01 EAU risk"] --> n02["02 Recurrence phenotype"]
+  end
+  subgraph GW["GWAS"]
+    n03["03 SPARE recurrence GWAS"]
+    n04["04 KSD occurrence GWAS"]
+  end
+  subgraph PRS["PRS"]
+    n05["05 C+T build"]
+    n08["08 LDpred2 weights"]
+    n09["09 PRS case-control"]
+    n10["10 By ancestry (sensitivity)"]
+    n11["11 C+T tuning (sensitivity)"]
+    n13["13 Split-sample SPARE PRS"]
+  end
+  subgraph ML["ML validation"]
+    n06["06 Frozen ML PRS"]
+    n07["07 External validation"]
+    n14["14 LDpred2 on ML"]
+  end
+  subgraph LF["Locus follow-up"]
+    n12["12 Genetic sub-analyses"]
+    n15["15 UMOD"]
+    n16["16 SLC30A10"]
+  end
+
+  cases -.-> n04
+  n04 -. "export" .-> ss
+  ss -.-> n05 & n08 & n09
+  ukb -.-> n05 & n06 & n07
+
+  n02 --> n03 & n05
+  n03 --> n05
+  n04 --> n05 & n09
+  n05 --> n06 --> n07 --> n14
+  n05 --> n08 --> n09 & n14
+  n05 --> n11 --> n12
+  n09 --> n10 & n12 & n13 & n15 & n16
+  n12 --> n15
 ```
 
 ### Files that leave the workbench

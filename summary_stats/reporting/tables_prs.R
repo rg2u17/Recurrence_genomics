@@ -11,7 +11,8 @@ source("R/prs_helpers.R")
 .n <- function(n) ifelse(is.na(n), "<20", trimws(format(n, big.mark = ",")))
 .pc <- function(e, l, h) ifelse(is.na(e), "–", sprintf("%.0f%% (%.0f–%.0f)", 100 * e, 100 * l, 100 * h))
 
-# ---- Updated MA against Cao et al. 2025 and UKB EUR: paired AUC / C differences, same method and people (9c) ----
+# ---- Paired AUC / C differences, same method and people (9c): the Updated MA against Cao et al. 2025, and the Updated
+# MA's learned combination against ancestry-matched scoring and the EUR-only / cross-population posterior score ----
 PC_F <- file.path(RES_DIR, "four_model_pair_compare_aou.csv")
 HAVE_PC <- !SYNTHETIC && file.exists(PC_F)
 if (!HAVE_PC) message("four_model_pair_compare_aou.csv not found (09_prs_case_control section 9c): no pair-comparison table")
@@ -50,7 +51,7 @@ vp_t <- vp %>% transmute(Score = paste0("Updated MA, ", method, " | All of Us ",
                          `Ratio (95% CI)` = .e(ratio, rl, rh), p = .p(p), q = .p(q))
 write_csv(vp_t, file.path(OUT, "updated_ma_vs_published_cao.csv"))
 
-# 2. Against Cao et al. 2025's and UK Biobank's GWAS rebuilt in All of Us: same people, same method. Paired test from
+# 2. Against Cao et al. 2025's GWAS rebuilt in All of Us: same people, same method. Paired test from
 #    section 10e (joint sandwich covariance of the two scores' coefficients); without it, the two estimates are
 #    treated as independent (conservative)
 RC_F <- file.path(RES_DIR, "prs_splits_ratio_compare_aou.csv"); HAVE_RC <- !SYNTHETIC && file.exists(RC_F)

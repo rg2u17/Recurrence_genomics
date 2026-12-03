@@ -15,7 +15,7 @@ CAO_PUB_LAB <- "Cao et al. 2025, published PRS-CT"
 # results (fill, circles) and references (dark grey triangles) in two separate, boxed legends, references first.
 # EAU reference: high vs low risk (up-triangle) for per SD, Q4-Q5 and top 5%; its inverse, low vs high risk
 # (down-triangle), for Q1-Q2; in the quintile panel one reference spans Q1-Q2 and one Q4-Q5.
-RES_COL <- c(`UKB EUR` = "#E69F00", `Cao et al. 2025` = "#009E73", `Updated MA` = "#0072B2", `SPARE (EUR test set)` = "#CC79A7")
+RES_COL <- c(`Cao et al. 2025` = "#009E73", `Updated MA` = "#0072B2", `SPARE (EUR test set)` = "#CC79A7")
 .eau_lab <- function(pan) if (pan == .TRANS) c(hi = "EAU only, high vs low risk", lo = "EAU only, low vs high risk") else
   c(hi = "EAU (null + EAU), high vs low risk", lo = "EAU (null + EAU), low vs high risk")
 REF_SHP <- c(setNames(24, CAO_PUB_LAB), setNames(c(24, 25), .eau_lab(.TRANS)),

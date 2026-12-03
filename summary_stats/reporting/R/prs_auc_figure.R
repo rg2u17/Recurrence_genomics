@@ -21,11 +21,11 @@ REC_NAME <- if (metric == "C_pwp") "Recurrence: C-index" else "Recurrence: time-
 AUC <- bind_rows(if (occ) .auc_tab(a_occ, "Occurrence: AUC"),
                  if (nrow(a_rec)) .auc_tab(a_rec, REC_NAME) %>% filter(row != "Null"))   # recurrence reference: null + EAU only
 # row order: reference models first, then source x method, without EAU before with
-SRC_ORD <- c("Reference", "UKB EUR", "Cao et al. 2025", "Updated MA", SP_DS); METH_ORD <- c("C+T", "LDpred2-auto", "PRS-CSx")
+SRC_ORD <- c("Reference", "Cao et al. 2025", "Updated MA", SP_DS); METH_ORD <- c("C+T", "LDpred2-auto", "PRS-CSx")
 # within each PRS source, rows ranked by AUC, lowest at the top and highest at the bottom
 AUC <- AUC %>% mutate(o1 = match(src, SRC_ORD), o0 = match(row, c("Null", "Null + EAU"))) %>%
   arrange(outcome, o1, o0, est)
-AUC_COL <- c(Reference = "grey25", `UKB EUR` = "#E69F00", `Cao et al. 2025` = "#009E73", `Updated MA` = "#0072B2", setNames("#CC79A7", SP_DS))
+AUC_COL <- c(Reference = "grey25", `Cao et al. 2025` = "#009E73", `Updated MA` = "#0072B2", setNames("#CC79A7", SP_DS))
 # one x scale for both outcomes (the 0.5 lines and the value column line up); nested left strips (outcome, then PRS
 # source) so the row labels are just the scoring method; recurrence = any event (every transition)
 OUT_LAB <- c(`Occurrence: AUC` = "Occurrence\nAUC (95% CI)",

@@ -124,4 +124,5 @@ flowchart TB
 | `lib/export_aou_ksd_sumstats.py` | per-ancestry occurrence summary statistics (MAF ≥ 1%, MAC ≥ 20) | `summary_stats/occurrence_meta/01_harmonise.R` |
 | `lib/gwas_sample_sizes_aou.R` | case, control and recurrence counts per GWAS and ancestry | `summary_stats/recurrence_gwas` |
 | 07 | aggregate validation results, one folder per model set | `ukb/ml/reporting/` |
-| 09, 13, 15, 16 | aggregate PRS and locus results (four-model tables, splits, curves, locus tables; 09's training-set C+T selection and learned weights) | `summary_stats/reporting/`, `summary_stats/locus_followup/` |
+| 08 | LDpred2-auto hyperparameters of each weight set: `ldpred2_params_aou.csv`, `ldpred2_params_aou_1000g.csv` and, for the leave-All-of-Us-out meta's per-ancestry fits with 1000 Genomes LD, `ldpred2_params_aou_newma_anc_1000g.csv` | supplementary methods (reported by hand) |
+| 09, 13, 15, 16 | aggregate PRS and locus results (four-model tables, splits, curves, locus tables); 09's training-set C+T selection (`prs_train_selection_aou.csv`) and learned ancestry weights (`prs_train_weights_aou.csv`) | `summary_stats/reporting/`, `summary_stats/locus_followup/` |

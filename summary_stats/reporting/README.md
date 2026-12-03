@@ -13,13 +13,15 @@ Run every script from this folder, e.g. `Rscript fig06_prs_forest.R`. Paths come
 If the core All of Us files (`four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence,recurrence_mcf}_aou.csv`) are
 not found in `DIR_AOU_RES`, the PRS scripts read the synthetic copies in `../../dummy_data/nb13_sections9_10` instead and
 print a warning. Figures 6, 9, 10 and 11 and most PRS tables are then drawn from synthetic numbers; outputs that need
-other All of Us files (figures 7A, 7B, 8, the paired comparison and per-event tables) are skipped. Synthetic outputs
-must not be reported.
+other All of Us files (figures 7A, 7B, 8, the paired comparison, per-event and training-choice tables, Supplementary
+Table 9) are skipped. Synthetic outputs must not be reported.
 
 ## Run order
 
 1. PRS (any order): `fig06_prs_forest.R`, `fig07a_risk_groups_5y.R`, `fig07b_riskgroup_curves.R`, `fig08_dca_rules.R`,
-   `fig09_na_prs_eau.R`, `fig10_auc_all_models.R`, `fig11_recurrence_c_index.R`, `tables_prs.R`.
+   `fig09_na_prs_eau.R`, `fig10_auc_all_models.R`, `fig11_recurrence_c_index.R`, `fig_all_ancestries.R`, `tables_prs.R`,
+   `tables_prs_training_sensitivity.R`; then Supplementary Table 9: `Rscript supp_table9_values.R`, then
+   `node supp_table9_docx.js <output.docx> <DIR_FIGURES>/prs/supp_table9_values.json` (run `npm install` here first).
 2. GWAS: `fig02_recurrence_manhattan.R`; `table_occurrence_loci_in_recurrence.R`; `fig03_locus_miami.R` (needs the
    occurrence Manhattan's label table from `summary_stats/occurrence_meta/`); `table_spare_suggestive_loci.R`.
 
@@ -45,7 +47,11 @@ figures carry a `.key` file, so a re-run redraws only what changed. A first run 
 | Fig 11 `fig_recurrence_c_index_all_models.*`, `recurrence_c_index_all_models_values.csv`, `supp_recurrence_c_index_*` | `fig11_recurrence_c_index.R` (`R/prs_auc_figure.R`) | as figure 10 |
 | Four-model tables: `occurrence_auc.csv`, `recurrence_c_index.csv`, `prs_vs_null_per_sd.csv`, `supp_recurrence_5y_reclassification.csv` | `tables_prs.R` | `four_model_*_aou.csv` (9b) |
 | PRS splits tables: `occurrence_odds_ratios.csv`, `recurrence_hazard_ratios.csv`, `*_vs_null.csv`, `occurrence_sens_spec.csv`, `recurrence_sens_spec.csv`, `recurrence_sens_spec_per_event.csv`, `supp_*_sens_spec_top10_cutpoints.csv`, `supp_top25_top5_top10.csv` | `tables_prs.R` | `prs_splits_*_aou.csv` (10a, 10b) |
-| Paired comparison `updated_ma_pair_comparison.csv` | `tables_prs.R` | `four_model_pair_compare_aou.csv` (9c) |
+| Figures 6–11 with the ancestries side by side: `fig_*_ta_eur.*` (trans-ancestry + EUR), `fig_*_all_ancestries.*` (trans-ancestry, EUR, AFR, AMR, EAS) | `fig_all_ancestries.R` | as figures 6–11 |
+| Paired comparison `updated_ma_pair_comparison.csv`: the Updated MA against Cao et al. 2025, and the learned combination against ancestry-matched and single-weight scoring | `tables_prs.R` | `four_model_pair_compare_aou.csv` (9c) |
+| Combination sensitivity: `sensitivity_combination_vs_ancestry_matched.csv`, `supp_sensitivity_combination.*` | `tables_prs_training_sensitivity.R` | `four_model_*_aou.csv` (9b) |
+| Training choices: `supp_train_ct_selection.csv`, `supp_train_combination_weights.csv` | `tables_prs_training_sensitivity.R` | `prs_train_selection_aou.csv`, `prs_train_weights_aou.csv` (8b) |
+| Supplementary Table 9 (Word): `supp_table9_values.json`, then the docx | `supp_table9_values.R`, `supp_table9_docx.js` | `four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv`, `prs_train_selection_aou.csv`; `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (13) |
 | Updated MA against published scores: `updated_ma_vs_published_cao.csv`, `updated_ma_ratio_comparison.csv` | `tables_prs.R` | `prs_splits_occurrence_aou.csv`, `prs_splits_recurrence_aou.csv`; `prs_splits_ratio_compare_aou.csv` (10e) if present, else an unpaired (conservative) test |
 
 The PRS scripts also source `../../aou/lib/prs_splits.R` (split definitions).
@@ -54,7 +60,7 @@ The PRS scripts also source `../../aou/lib/prs_splits.R` (split definitions).
 
 In `R/`, used only by these scripts:
 
-- `prs_helpers.R`: inputs, score grid, labels, reference estimates (Cao et al. 2025 published ORs; EAU high risk), `.save_by_anc`.
+- `prs_helpers.R`: inputs, score grid (`GRID`, the 2 × 3 scores reported; `GRID_SENS`, the combination sensitivity), labels, reference estimates (Cao et al. 2025 published ORs; EAU high risk), `.save_by_anc`.
 - `prs_auc_figure.R`: the discrimination figure behind figures 10 and 11.
 - `gwas_helpers.R`: paths, cached scan readers, gene labels for lead tables; loads `../R/gwas_core.R`.
 - `gwas_lookup.R`: the look-up of occurrence loci in the recurrence scan.
@@ -85,7 +91,8 @@ In `summary_stats/R/`, shared with `occurrence_meta/` (figure 1 and the occurren
 
 R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggnewscale, ggrepel, gtable, scales, hexbin,
 readxl, ragg (optional). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the
-suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install or alias it elsewhere).
+suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install or alias it elsewhere). Supplementary Table 9:
+Node.js with the `docx` package (`package.json`).
 
 ## External resources
 

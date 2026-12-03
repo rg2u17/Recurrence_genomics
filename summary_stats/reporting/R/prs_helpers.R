@@ -21,21 +21,32 @@ DIR <- if (SYNTHETIC) SYNTHETIC_DIR else RES_DIR
 if (SYNTHETIC) message("All of Us files not found in ", RES_DIR, ": every number comes from the synthetic outputs in ",
                        SYNTHETIC_DIR, ". Do not report.")
 X <- lapply(FILES, function(f) read_csv(file.path(DIR, f), show_col_types = FALSE))
+X_RAW <- X                                   # every score, before the grid filter (combination sensitivity)
 
-# the 3 x 3 grid (09_prs_case_control FM_SCORES columns); its other scores are not part of these outputs
+# the 2 x 3 grid (09_prs_case_control 8b PRS_PAPER_SCORES): C+T with the clump window and p threshold chosen in the
+# training set; LDpred2-auto and PRS-CSx = the ancestry-specific scores combined with weights learned in the training set
 GRID <- tribble(
   ~source,                          ~dataset,                  ~method,
-  "ukb_eur__ct250_p1e-4",           "UKB EUR",                 "C+T",
-  "ldp_ukb_eur__ldpred2",           "UKB EUR",                 "LDpred2-auto",
-  "ext_ukb_eur_prscsx__extcsx",     "UKB EUR",                 "PRS-CSx",
-  "ext_cao_ct_p1e6__extct",         "Cao et al. 2025",         "C+T",
+  "cao_ct_tuned",                   "Cao et al. 2025",         "C+T",
   "ldp_cao_meta__ldpred2",          "Cao et al. 2025",         "LDpred2-auto",
-  "ext_cao_prscsx__extcsx",         "Cao et al. 2025",         "PRS-CSx",
-  "newma_xaou__ct250_p1e-4",        "Updated MA",              "C+T",
-  "ldp_newma_xaou_eur__ldpred2",    "Updated MA",              "LDpred2-auto",
-  "ext_newma_xaou_prscsx__extcsx",  "Updated MA",              "PRS-CSx") %>%
+  "prscsx_cao_comb",                "Cao et al. 2025",         "PRS-CSx",
+  "newma_ct_tuned",                 "Updated MA",              "C+T",
+  "ldp_newma_comb",                 "Updated MA",              "LDpred2-auto",
+  "prscsx_newma_comb",              "Updated MA",              "PRS-CSx") %>%
   mutate(dataset = factor(dataset, unique(dataset)), method = factor(method, c("C+T", "LDpred2-auto", "PRS-CSx")),
          score_lab = factor(paste(dataset, method, sep = " | "), paste(dataset, method, sep = " | ")))
+# sensitivity: how the ancestry-specific scores are combined (the primary learned combination is the GRID row)
+GRID_SENS <- tribble(
+  ~source,                          ~dataset,           ~method,        ~variant,
+  "ldp_newma_comb",                 "Updated MA",       "LDpred2-auto", "Learned combination (primary)",
+  "ldp_newma_xaou_anc__ldpred2",    "Updated MA",       "LDpred2-auto", "Ancestry-matched",
+  "ldp_newma_xaou_eur__ldpred2",    "Updated MA",       "LDpred2-auto", "EUR weights only",
+  "prscsx_newma_comb",              "Updated MA",       "PRS-CSx",      "Learned combination (primary)",
+  "prscsx_newma_anc",               "Updated MA",       "PRS-CSx",      "Ancestry-matched",
+  "ext_newma_xaou_prscsx__extcsx",  "Updated MA",       "PRS-CSx",      "Cross-population posterior (--meta)",
+  "prscsx_cao_comb",                "Cao et al. 2025",  "PRS-CSx",      "Learned combination (primary)",
+  "prscsx_cao_anc",                 "Cao et al. 2025",  "PRS-CSx",      "Ancestry-matched") %>%
+  mutate(variant = factor(variant, unique(variant)))
 PANEL_LAB <- c(`All ancestries` = "Trans-ancestry", EUR = "EUR", AMR = "AMR", AFR = "AFR", EAS = "EAS", MID = "MID", SAS = "SAS")
 PANEL_COL <- c(`Trans-ancestry` = "#000000", EUR = "#0072B2", AMR = "#E69F00", AFR = "#56B4E9", EAS = "#009E73",
                MID = "#CC79A7", SAS = "#D55E00")
@@ -90,7 +101,7 @@ SUPP_ANC <- c("EUR", "AMR", "AFR")
 
 # Score sources, and the SPARE scores (recurrence GWAS, LDpred2-auto and C+T) on the held-out European test set of
 # 13_spare_split_prs: All of Us EUR stone formers not used to train SPARE (fewer people than the rest)
-SUM_DS  <- c("UKB EUR", "Cao et al. 2025", "Updated MA")
+SUM_DS  <- c("Cao et al. 2025", "Updated MA")
 SP_DS   <- "SPARE (EUR test set)"
 SP_METH <- c(`SPARE LDpred2-auto` = "LDpred2-auto", `SPARE C+T` = "C+T")
 .sp_file <- function(f) file.path(RES_DIR, f)

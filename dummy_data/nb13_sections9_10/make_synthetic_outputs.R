@@ -8,22 +8,21 @@ source("aou/lib/four_model_tables.R"); source("aou/lib/prs_splits.R")
 OUT <- "dummy_data/nb13_sections9_10"
 B <- 50L; K <- 5L; H <- 5; MIN <- 20L
 FM_SCORES <- c(
-  `UKB EUR (C+T 250 kb, p < 1e-4)`                 = "ukb_eur__ct250_p1e-4",
-  `UKB EUR (LDpred2-auto)`                         = "ldp_ukb_eur__ldpred2",
-  `UKB EUR (PRS-CSx)`                              = "ext_ukb_eur_prscsx__extcsx",
-  `UKB + BBJ + FinnGen MA (C+T 250 kb, p < 1e-4)`  = "ukb_ksd__ct250_p1e-4",
-  `Cao et al. 2025 (C+T, p < 1e-6)`                = "ext_cao_ct_p1e6__extct",
-  `Cao et al. 2025 (LDpred2-auto)`                 = "ldp_cao_meta__ldpred2",
-  `Cao et al. 2025 (PRS-CSx)`                      = "ext_cao_prscsx__extcsx",
-  `New MA, AoU left out (C+T 250 kb, p < 1e-4)`    = "newma_xaou__ct250_p1e-4",
-  `New MA, AoU left out (LDpred2-auto, EUR)`       = "ldp_newma_xaou_eur__ldpred2",
-  `New MA, AoU left out (PRS-CSx)`                 = "ext_newma_xaou_prscsx__extcsx",
-  `AoU occurrence (C+T 250 kb, p < 1e-4)`          = "aou_ksd__ct250_p1e-4",
-  `AoU occurrence (LDpred2-auto, EUR)`             = "ldp_aou_eur__ldpred2")
-FM_REC_ONLY <- c("aou_ksd__ct250_p1e-4", "ldp_aou_eur__ldpred2")
+  `Cao et al. 2025 (C+T, chosen in training)`                 = "cao_ct_tuned",
+  `Cao et al. 2025 (LDpred2-auto)`                            = "ldp_cao_meta__ldpred2",
+  `Cao et al. 2025 (PRS-CSx, learned combination)`            = "prscsx_cao_comb",
+  `Cao et al. 2025 (PRS-CSx, ancestry-matched)`               = "prscsx_cao_anc",
+  `Updated MA (C+T, chosen in training)`                      = "newma_ct_tuned",
+  `Updated MA (LDpred2-auto, learned combination)`            = "ldp_newma_comb",
+  `Updated MA (LDpred2-auto, ancestry-matched)`               = "ldp_newma_xaou_anc__ldpred2",
+  `Updated MA (LDpred2-auto, EUR)`                            = "ldp_newma_xaou_eur__ldpred2",
+  `Updated MA (PRS-CSx, learned combination)`                 = "prscsx_newma_comb",
+  `Updated MA (PRS-CSx, ancestry-matched)`                    = "prscsx_newma_anc",
+  `Updated MA (PRS-CSx, cross-population posterior)`          = "ext_newma_xaou_prscsx__extcsx")
+FM_REC_ONLY <- character(0)
 PANELS <- c("All ancestries", "AFR", "AMR", "EAS", "EUR", "MID", "SAS")
 # correlation of each score with the latent genetic liability (arbitrary, for shape only)
-RHO <- setNames(c(.20, .25, .27, .24, .18, .22, .24, .28, .32, .34, .30, .30), FM_SCORES)
+RHO <- setNames(c(.24, .28, .27, .25, .28, .34, .32, .31, .33, .31, .30), FM_SCORES)
 
 set.seed(11); n <- 15000
 anc <- sample(c("eur", "afr", "amr", "eas", "mid", "sas"), n, TRUE, prob = c(.5, .18, .18, .05, .045, .045))

@@ -20,7 +20,7 @@ ml/
 ├── config.R                     settings shared by both definitions
 ├── config_original.R            original definition
 ├── config_icd_pair.R            ICD-pair definition
-├── R/ml_00 … ml_27, ml_dr.R     pipeline stages and analysis/figure functions
+├── R/ml_00 … ml_30, ml_dr.R     pipeline stages and analysis/figure functions
 ├── R/run_*.R                    post-knit runners
 ├── R/slim_model_bundles.R, make_prs_cutpoints.R, export_pwp_baseline.R
 │                                model export for All of Us
@@ -94,7 +94,7 @@ ml/                                   (the copy of this folder)
 |---|---|---|
 | `pheno_allsf_nsf.txt` (stone-former phenotype file) | working directory | copied by `bootstrap_inputs()`; no stage reads it |
 | `thesis_anyevent_tdauc5y.csv`: 5-year cumulative/dynamic AUC, UKB test and All of Us, any-event and 1st stone. Columns `definition, analysis, model, label, UKB_holdout_tdAUC5y, UKB_n, UKB_events, AoU_tdAUC5y, AoU_n, AoU_events` | working directory | `reporting/09_anyevent_tdauc.R` |
-| All of Us external-validation exports from `07_ml_external_validation` (aggregate, small cells suppressed): `<name>{_eur}__<model set>.csv` for each model set, including the EAU head-to-head exports `aou_eau_head_to_head{,_reclass}`, and `aou_model_set_paired_<original set>_vs_<ICD-pair set>.csv` | `aou_results/<model set>/` (one subfolder per model set, e.g. `aou_results/original_ma/`), and `aou_results/paired/` for the paired file | `reporting/06`–`13` |
+| All of Us external-validation exports from `07_ml_external_validation` (aggregate, small cells suppressed): `<name>{_eur}__<model set>.csv` for each model set, including the EAU head-to-head exports `aou_eau_head_to_head{,_reclass}`, and `aou_model_set_paired_<original set>_vs_<ICD-pair set>.csv` | `aou_results/<model set>/` (one subfolder per model set, e.g. `aou_results/original_ma/`), and `aou_results/paired/` for the paired file | `reporting/06`–`13`, `18` |
 | All of Us recurrence-phenotype exports from `02_recurrence_phenotype`: `inter_event_time_km_summary_aou.csv`, `virtual_stone_clinic_recurrence_rates_aou.csv` | working directory | `reporting/01_recurrence_levels.R` |
 | `phantom_events_icd10_chapters.csv`, `phantom_events_top_icd10_codes.csv`, `nelson_aalen_1_vs_2plus_ukb_both_defs.{csv,pdf}`, `mcf_from_1st_stone_ukb_vs_aou.csv`: aggregate tables comparing the two definitions | `figures_adhoc/` | not read by any script |
 
@@ -104,7 +104,7 @@ The model-set labels of the All of Us exports (the `aou_results/` subfolder name
 ## Run order (per definition, then reporting)
 
 All commands run in the working directory (the copy of `ml/`). Set the definition once, e.g.
-`export ML_SIDE_CONFIG=config_original.R`, run steps 1–7, then repeat with `config_icd_pair.R`.
+`export ML_SIDE_CONFIG=config_original.R`, run steps 1–7 and 9, then repeat with `config_icd_pair.R`; step 8 runs once both definitions are done.
 `<def>` below is `original` or `icd_pair`.
 
 1. **Knit the pipeline.**
@@ -151,26 +151,44 @@ All commands run in the working directory (the copy of `ml/`). Set the definitio
 8. **EAU head-to-head (UK Biobank),** once both definitions are done: `Rscript R/run_eau_head_to_head_ukb.R`.
    Reads `cache_original/` and `cache_icd_pair/` (`11_predictions.rds`, `07b_clean_dr.csv`); writes
    `figures_adhoc/eau_head_to_head_ukb_metrics.csv` and `figures_adhoc/eau_head_to_head_ukb_reclass.csv`.
-9. **Reporting:** run `reporting/01_recurrence_levels.R` first, then `02`–`15` in any order, e.g.
+9. **Recurrent-event calibration, concordance statistics and nested CV,** per definition, after step 5 (the
+   count-scale tiers use `models_slim/two_threshold_cuts.csv`). Each reads `cache_<def>/` (`07b_clean_dr.csv`,
+   `04_ag_intervals.csv`, `09_registry.rds`) and refits nothing except where stated:
+   - `Rscript R/run_kim_cindex_ukb.R`: Kim's recurrent-event C of every recurrent-event model vs EAU (primary
+     discrimination analysis), whole follow-up and 5 years; writes `outputs_<def>/kim_delta_cindex.csv`.
+     `Rscript R/run_kim_jackknife_ukb.R` checks its standard errors against resampling
+     (`outputs_<def>/kim_se_check.csv`).
+   - `Rscript R/run_uno_cindex_ukb.R`: the stratified C comparison with Uno's C (sensitivity; refits the
+     EAU-only reference, as step 4); writes `outputs_<def>/uno_delta_cindex.csv`.
+   - `Rscript R/run_recurrent_calibration_ukb.R`: count-scale calibration (primary recurrent-event
+     calibration), 5-year risk calibration as is and recalibrated on the calibration split, and decision
+     curves; writes `outputs_<def>/recurrent_calibration_*`, `recurrent_recalibration_coefficients.csv`,
+     `recurrent_count_calibration*`, `recurrent_dca.*`.
+   - `Rscript R/run_nested_cv_primary.R`: adds the primary model and its no-PRS version to
+     `outputs_<def>/nested_cv_{folds,summary}.csv` (refits inside the training split only).
+10. **Reporting:** run `reporting/01_recurrence_levels.R` first, then `02`–`18` in any order, e.g.
    `for f in reporting/[0-9]*.R; do Rscript "$f"; done`. Tables (HTML) and figures (PDF) go to `report/`.
 
    | Script | Reads | Writes (in `report/`) |
    |---|---|---|
    | `01_recurrence_levels.R` | `cache_<def>/04_ag_intervals.csv`; `inter_event_time_km_summary_aou.csv`, `virtual_stone_clinic_recurrence_rates_aou.csv` | `figures_adhoc/recurrence_levels_ukb_vs_aou.csv` |
-   | `02_ukb_primary.R` | `cache_<def>/25_primary_delta_cindex.csv`, `25_two_vs_one_cut.csv` | `ukb_primary_cindex`, `ukb_two_vs_one_cut` |
+   | `02_ukb_primary.R` | `outputs_<def>/kim_delta_cindex.csv`; `cache_<def>/25_primary_delta_cindex.csv`, `25_two_vs_one_cut.csv` | `ukb_primary_kim_cindex`, `ukb_primary_cindex`, `ukb_two_vs_one_cut` |
    | `03_ukb_winners.R` | `cache_<def>/10_holdout_metrics.csv` | `ukb_winners` |
    | `04_ukb_dca.R` | `outputs_<def>/dca_*.csv`, `pwp_dca.csv`; `cache_<def>/25_two_vs_one_cut_dca.csv` | `ukb_dca_net_benefit` and the UK Biobank decision-curve figures |
    | `05_instability.R` | `cache_<def>/26_instability_*` | `instability_primary*`, `instability_trees*` |
-   | `06_aou_primary.R` | `aou_results/<model set>/aou_primary_delta_cindex{,_eur}__*.csv`, `aou_two_vs_one_cut{,_eur}__*.csv`; `cache_<def>/25_primary_delta_cindex.csv` | `aou_primary_cindex`, `aou_two_vs_one_cut` |
+   | `06_aou_primary.R` | `aou_results/<model set>/aou_kim_delta_cindex{,_eur}__*.csv`, `aou_primary_delta_cindex{,_eur}__*.csv`, `aou_two_vs_one_cut{,_eur}__*.csv`; `outputs_<def>/kim_delta_cindex.csv`; `cache_<def>/25_primary_delta_cindex.csv` | `aou_primary_kim_cindex`, `aou_primary_cindex`, `aou_two_vs_one_cut` |
    | `07_aou_binary.R` | `aou_results/<model set>/aou_external_validation_metrics{,_eur}__*.csv` | `aou_binary_*` |
    | `08_category.R` | `outputs_<def>/category_comparison_binary_k1.csv`; `aou_results/<model set>/aou_category_{comparison,eau_tests,verdict}__*.csv` | `category_comparison_<def>`, `aou_category_eau_tests`, `aou_category_verdict` |
    | `09_anyevent_tdauc.R` | `thesis_anyevent_tdauc5y.csv` | `anyevent_tdauc5y` |
-   | `10_aou_calibration_km.R` | `aou_results/<model set>/aou_recurrent_calibration__*.csv`, `aou_km_by_tier_5yr_risk__*.csv` | `aou_recurrent_calibration`, `aou_km_by_tier` |
+   | `10_aou_calibration_km.R` | `aou_results/<model set>/aou_recurrent_count_calibration__*.csv`, `aou_recurrent_calibration__*.csv`, `aou_km_by_tier_5yr_risk__*.csv` | `aou_recurrent_count_calibration`, `aou_recurrent_calibration`, `aou_km_by_tier` |
    | `11_aou_dca.R` | `aou_results/<model set>/aou_dca{,_eur}__*.csv`, `aou_dca_summary__*.csv`; `outputs_<def>/dca_*.csv` | `aou_dca_<def>_as_is`, `aou_dca_<def>_recalibrated`, `aou_dca_net_benefit`, `eau_risk_either_side` |
    | `12_eau_head_to_head.R` | `aou_results/<model set>/aou_eau_head_to_head{,_reclass}__*.csv` | `h2h_eau_comparator`, `h2h_matched`, `h2h_reclassification`, `h2h_net_benefit` |
    | `13_definition_paired.R` | `aou_results/paired/aou_model_set_paired_original_ma_vs_icd_pair_ma.csv`; `aou_results/<model set>/recurrent_event_rate_ratios_aou__*.csv` | `aou_definition_paired`, `aou_rate_ratios` |
    | `14_literature_levels.R` | `figures_adhoc/recurrence_levels_ukb_vs_aou.csv` | `literature_first_stone`, `literature_by_stone_number`, `literature_any_event` |
    | `15_supp_recurrent_models.R` | `cache_<def>/10_cindex_comparison.csv` | `supp_recurrent_models` |
+   | `16_ukb_recurrent_calibration.R` | `outputs_<def>/recurrent_count_calibration{,_groups}.csv`, `recurrent_calibration_{metrics,deciles}.csv`, `recurrent_dca.csv` | `ukb_recurrent_count_calibration`, `ukb_recurrent_calibration`, `ukb_recurrent_calibration_by_stone`, `ukb_recurrent_dca` |
+   | `17_ukb_nested_cv.R` | `outputs_<def>/nested_cv_summary.csv` | `ukb_nested_cv` |
+   | `18_concordance_statistics.R` | `outputs_<def>/kim_delta_cindex.csv`, `uno_delta_cindex.csv`, `kim_se_check.csv`; `cache_<def>/25_primary_delta_cindex.csv`; `aou_results/<model set>/aou_{kim,uno}_delta_cindex{,_eur}__*.csv` | `uno_cindex`, `kim_cindex`, `kim_se_check`, `concordance_statistics` |
 
 `R/ss_validation_tte.R` stands alone. It computes the external-validation sample size for a
 time-to-event outcome by simulation, from aggregate All of Us inputs written into the script.
@@ -244,7 +262,14 @@ Reporting writes `figures_adhoc/` (UK Biobank EAU head-to-head and recurrence le
 - **Recurrent-event models.**
   - RSF, XGBoost-Cox and the deep models are fitted on gap time with `tstart` as a covariate, because
     these packages cannot express left truncation.
-  - The reported C-index is gap-time Harrell's C, truncated at 5 years and stratified by event number.
+  - Primary discrimination: Kim's recurrent-event C-index (Kim, Schaubel & McCullough 2018), a
+    participant-level, whole-follow-up concordance of the score at the first stone with the number of further
+    stones over each pair's common follow-up window (`R/ml_30_kim_cindex.R`). Sensitivity analyses: gap-time
+    Harrell's C, truncated at 5 years and stratified by event number, and its Uno-weighted version
+    (`R/ml_29_uno_cindex.R`).
+  - Primary calibration: on the count scale (Bonnett et al. 2025), the expected number of further stones
+    within 5 and 10 years by Monte Carlo through the PWP stratum-specific baselines against the Nelson–Aalen
+    mean cumulative function (`R/ml_28_recurrent_calibration.R`).
   - The shared-frailty model uses the SPARE GWAS null-model specification; held-out predictions use the
     fixed effects only.
 - **Deep learning.**

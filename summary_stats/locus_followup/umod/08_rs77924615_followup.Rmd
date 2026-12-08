@@ -721,6 +721,55 @@ ggplot(sc, aes(bx, by, colour = snp)) +
   theme_bw(base_size = 9) + theme(legend.position = "bottom", strip.text = element_text(size = 7))
 ```
 
+## Summary: instrument sets and recurrence estimates
+
+One column per exposure. The primary instrument sets are chosen on the exposure alone (genome-wide significant variants within ±250 kb, ranked by |z|, pruned at r² ≤ 0.1 with UK Biobank LD), so each is led by a promoter variant and none contains rs77924615 or a proxy of it; the rows below the primary estimate show what happens when rs77924615 enters. Built by `mr_instrument_summary.R` from existing results, including `results/umod_mr_power.csv` from `../shared/mr_power.R` (run after this Rmd, then re-render); writes `results/umod_mr_instrument_summary.csv`.
+
+```{r mr_instrument_summary}
+if (!file.exists("results/umod_mr_power.csv")) {
+  cat("results/umod_mr_power.csv not found: run ../shared/mr_power.R, then re-render.")
+} else {
+source(file.path(CODE_DIR, "mr_instrument_summary.R"))
+mr_sum %>%
+  gt(groupname_col = "section", rowname_col = "item") %>% gt_theme_espn() %>%
+  tab_header(title = "Primary cis-MR instrument sets and recurrence estimates, per SD lower uromodulin",
+             subtitle = "European ancestry; UK Biobank LD; outcome AoU recurrence (SPARE)") %>%
+  tab_style(cell_text(weight = "bold"), cells_body(rows = item == "Primary estimate (random-effects IVW)")) %>%
+  tab_source_note(paste(
+    "Candidate variants: genome-wide significant for the exposure within ±250 kb of rs77924615 and present in the exposure GWAS,",
+    "the recurrence GWAS and the LD reference. Proxy: r² ≥ 0.5 with rs77924615 (11 variants, r² 0.55–0.62).",
+    "Other methods: top exposure variant alone, pruning at r² 0.01–0.8, conditional (COJO-style) selection, PC-GMM.",
+    "The creatinine-indexed CLR set is wide because conditional selection kept a weak variant (F 10.5).",
+    "Detectable HR: two-sided α 0.05, 80% power, 5,380 recurrences (../shared/mr_power.R)."))
+}
+```
+
+## Post hoc power of the primary MR
+
+No power calculation was made before the analysis. For each primary analysis (UK Biobank LD, r² ≤ 0.1 pruning, random-effects IVW), `../shared/mr_power.R` takes the variance in the exposure explained by the instrument set, allowing for the correlation between instruments (R² = z′R⁻¹z / N), and gives the smallest effect per SD detectable with 80% power at a two-sided α of 0.05: for occurrence |log OR| = 2.80 / √(N·K(1−K)·R²) (Burgess 2014; Brion et al. 2013), and for recurrence |log HR| = 2.80 / √(D·R²) with D = 5,380 European-ancestry recurrences. The cross-check, exp(2.80 × SE of the observed estimate), also reflects heterogeneity and the uncertainty in the variant–exposure associations.
+
+```{r mr_power}
+if (!file.exists("results/umod_mr_power.csv")) {
+  cat("results/umod_mr_power.csv not found: run ../shared/mr_power.R, then re-render.")
+} else {
+pw <- fread("results/umod_mr_power.csv")
+pw[, exposure := fcase(grepl("creatinine", exposure), "Urinary uromodulin, indexed to creatinine",
+                       grepl("^Urine", exposure), "Urinary uromodulin, raw",
+                       default = "Circulating uromodulin (plasma)")]
+pw[, `:=`(R2_pct = 100 * R2,
+          detectable = sprintf("%s ≥ %.2f or ≤ %.2f", scale, detectable_above, detectable_below),
+          crosscheck = sprintf("≥ %.2f or ≤ %.2f", crosscheck_above, crosscheck_below),
+          observed_ci = sprintf("%.2f (%.2f–%.2f)", observed, observed_lo, observed_hi))]
+pw[, .(exposure, outcome, n_instruments, R2_pct, F_set, sample, detectable, crosscheck, observed_ci)] %>%
+  gt(groupname_col = "exposure") %>% gt_theme_espn() %>%
+  fmt_number(R2_pct, decimals = 2) %>% fmt_number(F_set, decimals = 0) %>%
+  cols_label(outcome = "Outcome", n_instruments = "Instruments", R2_pct = "R² (%)", F_set = "F (set)",
+             sample = "Outcome sample", detectable = "Detectable per SD (80% power)",
+             crosscheck = "Cross-check (observed SE)", observed_ci = "Observed (95% CI)") %>%
+  tab_source_note("Per SD lower uromodulin. Primary analyses only; results/umod_mr_power.csv.")
+}
+```
+
 # 3. Colocalisation
 
 ## Single-signal coloc.abf

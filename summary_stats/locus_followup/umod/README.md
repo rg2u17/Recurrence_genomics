@@ -33,6 +33,8 @@ Run every script from this folder. Paths come from `../config_local.R` / `.py` /
 
 `07_cis_mr_panel.R` is also sourced by the Rmd (UK Biobank LD); run standalone, it evaluates the Rmd's `readers` and `ld` chunks itself.
 
+The Rmd's MR power and instrument-summary tables need `results/umod_mr_power.csv` from `../shared/mr_power.R`, which reads the Rmd's MR results: render the Rmd, run `mr_power.R`, then render again. The summary table is built by `mr_instrument_summary.R` (sourced by the Rmd; `results/umod_mr_instrument_summary.csv`).
+
 ## Inputs
 
 Produced by other parts of this repository:

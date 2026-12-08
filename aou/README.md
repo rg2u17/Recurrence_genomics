@@ -55,7 +55,7 @@ Requirements:
 | 04 | `04_ksd_gwas` | GWAS | KSD vs no-KSD GWAS per ancestry (plink2), chrX | prepared case lists |
 | 05 | `05_prs_ct_build` | PRS | Clumping-and-thresholding scores for every discovery source; grid fit against recurrence | 02, 03, 04; `summary_stats/` meta; UK Biobank GWAS |
 | 06 | `06_ml_prs_frozen` | ML validation | The frozen UK Biobank PRS used by the ML models, plus a p < 1e-4 alternative | 05; UK Biobank bundles |
-| 07 | `07_ml_external_validation` | ML validation | External validation of the UK Biobank recurrence models (discrimination, calibration, ΔC over EAU, DCA, tiers, category comparison, paired model sets) | 02, 05, 06; UK Biobank bundles |
+| 07 | `07_ml_external_validation` | ML validation | External validation of the UK Biobank recurrence models (discrimination, including Kim's recurrent-event C and Uno's C; calibration, including the count scale; ΔC over EAU, DCA, tiers, category comparison, paired model sets) | 02, 05, 06; UK Biobank bundles |
 | 08 | `08_ldpred2_weights` | PRS | LDpred2-auto weights: UK Biobank EUR; AoU EUR; leave-AoU-out meta (EUR); Cao 2025; AoU AFR/AMR/EAS and the leave-AoU-out meta's EAS/AFR/AMR parts with 1000 Genomes LD | 02, 03, 05; `summary_stats/` meta |
 | 09 | `09_prs_case_control` | PRS | Scores every weight set on the case-control sample; occurrence and recurrence by ancestry; 70/30 training/test split with C+T tuning and learned ancestry weights in training; test-set four-model tables, paired comparisons, PRS splits, decision curves, risk groups, curves | 02, 03, 04, 05, 08; `summary_stats/` PRS-CSx weights; 13's EUR split if present |
 | 10 | `10_prs_recurrence_by_ancestry` | PRS (sensitivity) | Recurrence by ancestry for the C+T scores | 05, 08, 09 |

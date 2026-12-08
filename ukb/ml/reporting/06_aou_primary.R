@@ -1,9 +1,31 @@
-## 06_aou_primary.R: All of Us external validation of the recurrent-event models (Harrell's C at 5 years
-## vs EAU, all ancestries and EUR) against the UK Biobank test split, and the primary model's
-## two-cut-off rule with the UK Biobank-frozen cut-offs. Reads the aou_primary_delta_cindex and
-## aou_two_vs_one_cut exports and 25_primary_delta_cindex.csv.  Run from ukb/ml/: Rscript reporting/06_aou_primary.R
+## 06_aou_primary.R: All of Us external validation of the recurrent-event models vs EAU, all ancestries and
+## EUR, against the UK Biobank test split. Primary: Kim's recurrent-event C (aou_kim_delta_cindex exports,
+## kim_delta_cindex.csv). Sensitivity: stratified gap-time Harrell's C at 5 years (aou_primary_delta_cindex
+## exports, 25_primary_delta_cindex.csv). Also the primary model's two-cut-off rule with the UK
+## Biobank-frozen cut-offs (aou_two_vs_one_cut exports).  Run from ukb/ml/: Rscript reporting/06_aou_primary.R
 source("reporting/common.R")
 
+## Primary: Kim's recurrent-event C, whole follow-up, UK Biobank models as is
+kk <- both(function(s) outp(s, "kim_delta_cindex.csv"))
+ka <- both(function(s) bind_rows(aou(s, "aou_kim_delta_cindex"), aou(s, "aou_kim_delta_cindex", eur = TRUE)))
+if (is.null(ka) || !nrow(ka) || is.null(kk) || !nrow(kk)) {
+  message("aou_kim_delta_cindex exports or kim_delta_cindex.csv not found: no Kim's C table")
+} else {
+  ka %>% filter(tau == "whole follow-up") %>%
+    left_join(kk %>% filter(tau == "whole follow-up") %>% select(definition, key, ukb_C = C_kim_model), by = c("definition", "key")) %>%
+    arrange(definition, population != "all ancestries", desc(primary), desc(C_kim_model)) %>%
+    transmute(Definition = definition, Population = population,
+              Model = paste0(key_label(key), ifelse(primary, " ●", "")),
+              `UKB C` = f3(ukb_C), `AoU C (95% CI)` = ci(C_kim_model, C_kim_model_lo, C_kim_model_hi),
+              `EAU C` = f3(C_kim_eau), `ΔC vs EAU (95% CI)` = ci(delta_kim, delta_kim_lo, delta_kim_hi),
+              `p (Holm)` = pv(ifelse(primary, p_kim, p_kim_holm))) %>%
+    tab("Primary analysis. Kim's recurrent-event C in All of Us, whole follow-up, UK Biobank models as is. ● primary model.",
+        align = "lllccccc") %>%
+    collapse_rows(columns = 1:2, valign = "top") %>%
+    save_tab("aou_primary_kim_cindex")
+}
+
+## Sensitivity: stratified gap-time Harrell's C at 5 years
 pd <- both(function(s) cache(s, "25_primary_delta_cindex.csv"))
 pa <- both(function(s) bind_rows(aou(s, "aou_primary_delta_cindex"), aou(s, "aou_primary_delta_cindex", eur = TRUE)))
 pa %>% left_join(pd %>% select(definition, key, ukb_C = C_model), by = c("definition", "key")) %>%
@@ -13,7 +35,7 @@ pa %>% left_join(pd %>% select(definition, key, ukb_C = C_model), by = c("defini
             `UKB C` = f3(ukb_C), `AoU C (95% CI)` = ci(C_model, C_model_lo, C_model_hi),
             `EAU C` = f3(C_eau), `ΔC vs EAU (95% CI)` = ci(delta_C, delta_lo, delta_hi),
             p = pv(p), `p (Holm)` = pv(p_holm)) %>%
-  tab(paste0("Harrell's C at 5 years in All of Us. ",
+  tab(paste0("Sensitivity analysis. Stratified gap-time Harrell's C at 5 years in All of Us. ",
              paste(unique(sprintf("%s: %s participants, %s intervals, %s events", pa$population,
                                   format(pa$n_participants, big.mark = ","), format(pa$n_intervals, big.mark = ","),
                                   format(pa$n_events, big.mark = ","))), collapse = "; "), ". ● primary model."),

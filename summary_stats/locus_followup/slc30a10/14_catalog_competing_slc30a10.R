@@ -63,6 +63,9 @@ zcond <- function(zv, R, t, C) {
   if (!length(C)) return(zv[t])
   b <- solve(R[C, C, drop = FALSE], R[C, t]); (zv[t] - sum(b * zv[C])) / sqrt(1 - sum(R[t, C] * b))
 }
+# Share of rs4846607's genotype variance explained by the conditioning variants (R_tC R_CC^-1 R_Ct); it puts the conditional
+# z on the allele scale as in GCTA-COJO (Yang et al. 2012): SE_cond = SE_marg / sqrt(1 - s), beta_cond = z_cond * SE_cond
+shr <- function(R, t, C) if (!length(C)) 0 else sum(R[t, C] * solve(R[C, C, drop = FALSE], R[C, t]))
 joint <- rbindlist(lapply(names(TR), function(t) {
   L0 <- LD[[TR[[t]]$ld]]; d <- unique(TR[[t]]$d[is.finite(z)], by = "key")
   d <- merge(L0$tab, d[, !"bp"], by = "key")[order(bp)]
@@ -80,8 +83,12 @@ joint <- rbindlist(lapply(names(TR), function(t) {
     vapply(kk, function(k) zcond(d$zz, R, lk, unique(c(setdiff(hi_new, sig_k[s]), k))), 0)
   }))
   lo <- which(!is.na(sig_k) & r2l <= 0.1)
+  s_new <- shr(R, lk, unique(hi_new))
   data.table(trait = t, ld = L0$stem, z_rs4846607 = d$zz[lk],
              z_cond_catalog_only = zcond(d$zz, R, lk, unique(hi_new)),
+             alt_rs4846607 = d$alt[lk], se_rs4846607 = d$se[lk], s_cond = s_new,
+             beta_rs4846607 = d$zz[lk] * d$se[lk],                               # per LD-panel alt allele
+             se_cond_catalog_only = d$se[lk] / sqrt(1 - s_new),
              z_cond_min = if (length(alt)) min(c(alt, zcond(d$zz, R, lk, unique(hi_new)))) else NA_real_,
              z_cond_max = if (length(alt)) max(c(alt, zcond(d$zz, R, lk, unique(hi_new)))) else NA_real_,
              catalog_only_conditioned = paste(signals$signal[use_new], collapse = ", "),
@@ -90,6 +97,7 @@ joint <- rbindlist(lapply(names(TR), function(t) {
              missing = paste(signals$signal[is.na(sig_k)], collapse = ", "))
 }), fill = TRUE)
 joint[, p_cond_catalog_only := 2 * pnorm(-abs(z_cond_catalog_only))]
+joint[, beta_cond_catalog_only := z_cond_catalog_only * se_cond_catalog_only]   # per LD-panel alt allele
 fwrite(joint, "results/slc30a10_conditional_joint.csv")
 
 options(width = 220)

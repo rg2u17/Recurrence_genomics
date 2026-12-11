@@ -48,13 +48,14 @@ OUT_ALL <- c(occ = "Occurrence: odds ratio vs null (95% CI)", rec = "Recurrence:
     geom_errorbar(data = rl, aes(ymin = lo, ymax = hi), colour = "grey25", width = 0, linewidth = 0.5, na.rm = TRUE) +
     geom_point(data = rl, aes(shape = lab), fill = "grey25", colour = "grey10", size = 2.4, stroke = 0.3) +
     scale_shape_manual(values = REF_SHP, limits = intersect(names(REF_SHP), as.character(unique(rl$lab))), name = "Reference",
-                       guide = guide_legend(order = 1, ncol = 1, override.aes = list(size = 3))) +
+                       guide = guide_legend(order = 1, ncol = 2, override.aes = list(size = 3))) +
     geom_errorbar(data = rs, aes(ymin = lo, ymax = hi, colour = lab), width = 0, linewidth = 0.55, na.rm = TRUE, show.legend = FALSE) +
     scale_colour_manual(values = SRC_COL, guide = "none") +
     geom_point(data = rs, aes(fill = lab), shape = 21, size = 2.3, stroke = 0.25, colour = "grey15") +
     scale_fill_manual(values = RES_COL, limits = intersect(names(RES_COL), as.character(unique(rs$lab))), name = "Results",
                       guide = guide_legend(order = 2, ncol = 1, override.aes = list(size = 3))) +
-    { if (nrow(miss)) geom_text(data = miss, aes(x = 4, y = 1, label = NOT_EST), inherit.aes = FALSE, colour = "grey40", size = 3.4) } +
+    { if (nrow(miss)) geom_label(data = miss, aes(x = 4, y = 1, label = NOT_EST), inherit.aes = FALSE, colour = "grey35", size = 3.4,
+                                 fill = "white", label.size = 0) } +
     ggh4x::facet_grid2(panel ~ out_lab, scales = "free_y", independent = "y") +
     scale_x_continuous(breaks = seq_along(CAT_ALL), labels = unname(CAO_CAT), limits = c(0.5, 7.5), expand = c(0, 0)) +
     scale_y_log10(breaks = .log_breaks, labels = function(x) format(x, drop0trailing = TRUE)) +
@@ -87,8 +88,8 @@ AUC_COL_ALL <- c(Reference = "grey25", `Cao et al. 2025` = "#009E73", `Updated M
     scale_linetype_manual(values = c(Null = "dashed", `Null + EAU` = "dotted"), guide = "none") +
     geom_errorbar(aes(xmin = lo, xmax = hi), width = 0, linewidth = 0.5, orientation = "y", show.legend = FALSE) +
     geom_point(aes(shape = kind), size = 2, fill = "white", stroke = 0.7) +
-    { if (nrow(miss)) geom_text(data = miss, aes(x = 0.6, y = rowk, label = NOT_EST), inherit.aes = FALSE, colour = "grey40",
-                                size = 3, vjust = 0.2) } +
+    { if (nrow(miss)) geom_label(data = miss, aes(x = 0.5, y = rowk, label = NOT_EST), inherit.aes = FALSE, colour = "grey35",
+                                 size = 3, fill = "white", label.size = 0) } +
     { if (one) ggh4x::facet_nested(grp ~ panel, scales = "free_y", space = "free_y", switch = "y",
                                    strip = ggh4x::strip_nested(text_y = list(element_text(angle = 0, hjust = 1, face = "bold", size = 9.5))))
       else ggh4x::facet_nested(outcome + grp ~ panel, scales = "free_y", space = "free_y", switch = "y",
@@ -131,7 +132,8 @@ NA_STRATA <- c("All stone formers", "EAU low risk (first stone)", "EAU high risk
                           scale_linetype_manual(values = c(`EAU low` = "dotted", `EAU high` = "dashed"), name = "EAU alone")) } +
     { if (nrow(miss)) geom_text(data = miss, aes(x = 5, y = 0.5, label = "EAU-stratified curves:\nsection 10g not run"),
                                 inherit.aes = FALSE, colour = "grey45", size = 3.2) } +
-    ggrepel::geom_text_repel(data = lab9, aes(label = txt), size = 2.8, direction = "y", nudge_x = 0.4, hjust = 0,
+    ggrepel::geom_text_repel(data = lab9, aes(label = txt), size = 2.8, direction = "y", nudge_x = 10.3 - lab9$time, hjust = 0,
+                             box.padding = 0.15, force = 2, xlim = c(10.2, NA),   # labels in one column right of 10 y
                              segment.size = 0.2, segment.colour = "grey60", min.segment.length = 0, seed = 1, show.legend = FALSE) +
     facet_grid(panel ~ strat, drop = FALSE) +
     scale_colour_manual(values = NA_COL, aesthetics = c("colour", "fill"), name = "PRS group") +
@@ -144,13 +146,13 @@ ALL_DIMS <- list()                                          # stem -> c(width, h
 for (k in names(ANC_SETS)) {
   pans <- ANC_SETS[[k]]; n <- length(pans)
   .save_one(.cao_all(pans), paste0("fig_summary_cao_layout_", k), 14, 1.2 + 2.9 * n)
-  .save_one(.fig10_all(pans), paste0("fig_auc_all_models_", k), 3 + 2.6 * n, 11)
+  .save_one(.fig10_all(pans), paste0("fig_auc_all_models_", k), max(11, 5 + 2.6 * n), 11)
   pans <- intersect(pans, REC_PANELS); n <- length(pans)        # recurrence figures: ancestries with recurrence modelled
-  .save_one(.fig10_all(pans, metric = "C_pwp", occ = FALSE), paste0("fig_recurrence_c_index_all_models_", k), 3 + 2.6 * n, 7.5)
+  .save_one(.fig10_all(pans, metric = "C_pwp", occ = FALSE), paste0("fig_recurrence_c_index_all_models_", k), max(11, 5 + 2.6 * n), 7.5)
   .save_one(.na9_all(pans), paste0("fig_recurrence_na_prs_eau_", k), 12, 1.4 + 3 * n)
   if (exists(".lh")) {                                      # 7A: outcome rows, one column per ancestry
     p7a <- .lh(pans) + facet_grid(outcome ~ factor(panel, pans)) +
-      theme(strip.text = element_text(face = "bold"), strip.background = element_rect(fill = "grey95"),
+      theme(strip.text = element_text(face = "bold", margin = margin(4, 4, 4, 4)), strip.background = element_rect(fill = "grey95"),
             panel.spacing = unit(0.4, "lines"), plot.margin = margin(5.5, 75, 5.5, 5.5))
     # the in-panel outcome labels and right-margin EAU labels are for the one-column figure: drop them, label inside instead
     p7a$layers <- Filter(function(l) !inherits(l$geom, c("GeomLabel", "GeomText")), p7a$layers)
@@ -159,8 +161,8 @@ for (k in names(ANC_SETS)) {
       hr5 %>% filter(scan, panel %in% pans, eau == "EAU high", abs(cut) < 1e-9) %>% transmute(panel, outcome, ref = "EAU high risk alone", risk5)) %>%
       mutate(lab = sprintf("%s %.1f%%", ifelse(grepl("low", ref), "EAU low", "EAU high"), 100 * risk5),
              vj = ifelse(grepl("low", ref), 1.3, -0.4))
-    p7a <- p7a + geom_text(data = er7, aes(x = 1, y = risk5, label = lab, colour = ref, vjust = vj), inherit.aes = FALSE,
-                           hjust = 1, size = 2.8, show.legend = FALSE) + theme(plot.margin = margin(5.5, 5.5, 5.5, 5.5))
+    p7a <- p7a + geom_label(data = er7, aes(x = 1, y = risk5, label = lab, colour = ref, vjust = vj), inherit.aes = FALSE,
+                            hjust = 1, size = 2.8, fill = scales::alpha("white", 0.85), label.size = 0, show.legend = FALSE) + theme(plot.margin = margin(5.5, 5.5, 5.5, 5.5))
     .save_one(p7a, paste0("fig_recurrence_riskgroups_5y_", k), 2 + 3.2 * n, 8)
   }
   if (exists(".curves_plot")) {                              # 7B: one row per ancestry, outcome x side across
@@ -170,7 +172,12 @@ for (k in names(ANC_SETS)) {
   if (exists(".f8_plot")) {                                  # 8: one row per ancestry, split x (net benefit, difference) across
     f8d <- bind_rows(lapply(pans, function(pn) .f8_plot(NB_PAN[[pn]])$data %>% mutate(panel = pn))) %>%
       mutate(panel = factor(panel, pans))
-    p8 <- (.f8_plot(NB_PAN[[pans[1]]]) %+% f8d) +
+    p8 <- .f8_plot(NB_PAN[[pans[1]]]) %+% f8d
+    # the CI layer of the first panel would repeat in every row: replace it with one carrying each ancestry's CIs
+    p8$layers <- Filter(function(l) !("ci_layer" %in% names(l$data)), p8$layers)
+    ci8d <- bind_rows(lapply(pans, function(pn) { x <- .f8_ci(NB_PAN[[pn]]); if (is.null(x)) NULL else mutate(x, panel = pn) }))
+    if (nrow(ci8d)) p8 <- p8 + .f8_ci_layer(ci8d %>% mutate(panel = factor(panel, pans)))
+    p8 <- p8 +
       ggh4x::facet_nested(panel ~ col + row, scales = "free_y", independent = "y",
                           labeller = labeller(row = c(`Net benefit` = "Net benefit",
                                                       `Net benefit minus following up everyone` = "Minus following up everyone"))) +

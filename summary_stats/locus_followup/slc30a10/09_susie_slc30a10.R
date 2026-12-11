@@ -23,22 +23,22 @@ read_ld <- function(stem) {
 LD <- list(ukb = read_ld("data_public/ukb_ld/ukb_ld_slc30a10_region"))
 for (s in c("eur", "pooled")) if (file.exists(sprintf("data_ours/slc30a10_ld_%s.ld.bin", s))) LD[[paste0("aou_", s)]] <- read_ld(sprintf("data_ours/slc30a10_ld_%s", s))
 
-rd_occ <- function(f) { d <- fread(f); inwin(d[, .(key = key(POSITION, EA, NEA), bp = POSITION, ea = EA, z = BETA / SE, N)]) }
+rd_occ <- function(f) { d <- fread(f); inwin(d[, .(key = key(POSITION, EA, NEA), bp = POSITION, ea = EA, z = BETA / SE, se = SE, N)]) }
 TR <- list(
   calcium = list(ld = "ukb", type = "quant", d = { d <- fread("data_public/GCST90468065.region.tsv")
-    inwin(d[, .(key = key(base_pair_location, effect_allele, other_allele), bp = base_pair_location, ea = effect_allele, z = beta / standard_error, N = n)]) }),
+    inwin(d[, .(key = key(base_pair_location, effect_allele, other_allele), bp = base_pair_location, ea = effect_allele, z = beta / standard_error, se = standard_error, N = n)]) }),
   # manganese: only variants in all three cohorts (METAL direction without "?"), so every z has the
   # same N; HUNT-only variants (n ~2.8k) mixed with the full meta break SuSiE-RSS
   manganese = list(ld = "ukb", type = "quant", d = { d <- fread("data_public/manganese.region.std.tsv")[!grepl("?", direction, fixed = TRUE)]
-    inwin(d[, .(key = key(bp, ea, oa), bp, ea, z = beta / se, N)]) }),
-  occ_meta = list(ld = "ukb", type = "cc", d = { d <- fread("data_ours/meta_occ_xaou_ivw_ldsc.region.tsv"); inwin(d[, .(key = key(POS, EA, NEA), bp = POS, ea = EA, z = BETA / SE, N)]) }),
+    inwin(d[, .(key = key(bp, ea, oa), bp, ea, z = beta / se, se, N)]) }),
+  occ_meta = list(ld = "ukb", type = "cc", d = { d <- fread("data_ours/meta_occ_xaou_ivw_ldsc.region.tsv"); inwin(d[, .(key = key(POS, EA, NEA), bp = POS, ea = EA, z = BETA / SE, se = SE, N)]) }),
   occ_ukb = list(ld = "ukb", type = "cc", d = rd_occ("data_ours/occ_ukb_wgs_eur.region.tsv")),
   occ_mvp = list(ld = "ukb", type = "cc", d = rd_occ("data_ours/occ_mvp_eur.region.tsv")),
   occ_finngen = list(ld = "ukb", type = "cc", d = rd_occ("data_ours/occ_finngen_r12.region.tsv")),
   rec_pooled = list(ld = if ("aou_pooled" %in% names(LD)) "aou_pooled" else "ukb", type = "cc",
-    d = { d <- fread("data_ours/aou_spare_pooled_export.region.tsv"); inwin(d[, .(key = key(position, ref, alt), bp = position, ea = alt, z = beta / se, N = 14906)]) }),
+    d = { d <- fread("data_ours/aou_spare_pooled_export.region.tsv"); inwin(d[, .(key = key(position, ref, alt), bp = position, ea = alt, z = beta / se, se, N = 14906)]) }),
   rec_eur = list(ld = if ("aou_eur" %in% names(LD)) "aou_eur" else "ukb", type = "cc",
-    d = { d <- fread("data_ours/aou_spare_EUR.region.tsv"); inwin(d[, .(key = key(BP, A1, A2), bp = BP, ea = A1, z = -log_HR_approx / log_HR_approx_SE, N = 9000)]) }))
+    d = { d <- fread("data_ours/aou_spare_EUR.region.tsv"); inwin(d[, .(key = key(BP, A1, A2), bp = BP, ea = A1, z = -log_HR_approx / log_HR_approx_SE, se = log_HR_approx_SE, N = 9000)]) }))
 
 fits <- list(); cs_rows <- list(); kr_rows <- list()
 for (t in names(TR)) {

@@ -33,7 +33,10 @@ NA_RAW <- setNames(names(PANEL_LAB), PANEL_LAB)   # "Trans-ancestry" -> "All anc
     { if (length(NA_STRAT) == 1) geom_step(data = z$eau %>% mutate(strat = factor("All stone formers", NA_STRAT)),
                                           aes(time, est, linetype = group), inherit.aes = FALSE, colour = "grey20", linewidth = 0.5) } +
     { if (length(NA_STRAT) == 1) scale_linetype_manual(values = c(`EAU low` = "dotted", `EAU high` = "dashed"), name = NULL) } +
-    ggrepel::geom_text_repel(data = lab9, aes(label = txt), size = 3, direction = "y", nudge_x = 0.4, hjust = 0,
+    # end labels in one column just right of 10 years (curves stopping early get a leader line), repelled vertically,
+    # so labels of curves ending at different times cannot overlap
+    ggrepel::geom_text_repel(data = lab9, aes(label = txt), size = 3, direction = "y", nudge_x = 10.3 - lab9$time, hjust = 0,
+                             box.padding = 0.15, force = 2, xlim = c(10.2, NA),
                              segment.size = 0.2, segment.colour = "grey60", min.segment.length = 0, seed = 1, show.legend = FALSE) +
     facet_wrap(~strat, nrow = 1) +
     scale_colour_manual(values = NA_COL, aesthetics = c("colour", "fill"), name = "PRS group") +

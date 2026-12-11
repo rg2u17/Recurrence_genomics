@@ -1,6 +1,7 @@
 # Figure 8: decision curves (any event, 5-year IPCW net benefit) of yes/no follow-up rules: EAU high risk, high-risk
 # PRS, either, and following up everyone except a low-risk PRS with EAU low risk (Updated MA, LDpred2-auto).
-# Input: DIR_AOU_RES/prs_splits_dca_recurrence_aou.csv (09_prs_case_control section 10c). Outputs:
+# Inputs: DIR_AOU_RES/prs_splits_dca_recurrence_aou.csv (09_prs_case_control section 10c); bootstrap CIs of the
+# de-escalation gain from prs_splits_dca_rule_boot_recurrence_aou.csv (section 10h), drawn when present. Outputs:
 # DIR_FIGURES/prs/fig_recurrence_dca_rules.*, supp_recurrence_dca_rules_by_ancestry*,
 # recurrence_dca_deescalation_gain_by_panel.csv. Run from summary_stats/reporting/: Rscript fig08_dca_rules.R
 source("R/prs_helpers.R")
@@ -25,6 +26,20 @@ if (HAVE_DCA && HAVE_RULES) {
   F8_COL <- c(`Follow up everyone` = "grey55", `Follow up no one` = "grey75", `Follow up EAU high risk only` = "grey20",
               `Follow up high-risk PRS only` = "#7B3294", `Follow up EAU high risk or high-risk PRS` = "#009E73",
               `Follow up all except low-risk PRS + EAU low risk` = "#0072B2")
+  # bootstrap 95% CIs for the de-escalation rules' net benefit minus following up everyone, at 10-30% (09_prs_case_control
+  # section 10h): drawn as point ranges on the difference row only
+  F8_BOOT_F <- file.path(RES_DIR, "prs_splits_dca_rule_boot_recurrence_aou.csv")
+  F8_BOOT <- if (!SYNTHETIC && file.exists(F8_BOOT_F)) read_csv(F8_BOOT_F, show_col_types = FALSE) else NULL
+  .f8_ci <- function(pan) {
+    if (is.null(F8_BOOT)) return(NULL)
+    F8_BOOT %>% filter(panel == pan) %>%
+      transmute(threshold, nb = delta, lo = delta_lo, hi = delta_hi, ci_layer = TRUE,
+                col = factor(ifelse(grepl("bottom 20%", rule), "PRS Top/Bottom 20%", "PRS Top/Bottom 5%"), c("PRS Top/Bottom 20%", "PRS Top/Bottom 5%")),
+                row = factor("Net benefit minus following up everyone", c("Net benefit", "Net benefit minus following up everyone")))
+  }
+  .f8_ci_layer <- function(d) if (is.null(d) || !nrow(d)) NULL else
+    geom_pointrange(data = d, aes(x = threshold, y = nb, ymin = lo, ymax = hi), inherit.aes = FALSE, show.legend = FALSE,
+                    colour = F8_COL[["Follow up all except low-risk PRS + EAU low risk"]], size = 0.2, linewidth = 0.5)
   .f8_plot <- function(pan = "All ancestries", title = NULL) {   # pan: the notebook's panel name
   f8 <- bind_rows(lapply(list(c("Top 20%", "bottom 20%", "PRS Top/Bottom 20%"), c("Top 5%", "bottom 5%", "PRS Top/Bottom 5%")), function(k)
     dca_all %>% filter(panel == pan) %>%
@@ -46,7 +61,7 @@ if (HAVE_DCA && HAVE_RULES) {
                         c("Net benefit", "Net benefit minus following up everyone"))) %>%
     filter(!(row == "Net benefit" & nb < -0.02), !(row != "Net benefit" & rule == "Follow up no one"))
   ggplot(f8, aes(threshold, nb, colour = rule, linetype = rule %in% c("Follow up everyone", "Follow up no one"))) +
-    geom_hline(yintercept = 0, colour = "grey80") + DCA_20 + geom_line(linewidth = 0.75) +
+    geom_hline(yintercept = 0, colour = "grey80") + DCA_20 + geom_line(linewidth = 0.75) + .f8_ci_layer(.f8_ci(pan)) +
     ggh4x::facet_grid2(row ~ col, scales = "free_y", switch = "y") +
     # row 2 zoomed on the region around following up everyone (other strategies run off the scale there)
     ggh4x::facetted_pos_scales(y = list(row == "Net benefit" ~ scale_y_continuous(),

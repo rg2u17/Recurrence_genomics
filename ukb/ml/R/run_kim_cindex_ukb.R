@@ -1,4 +1,4 @@
-## run_kim_cindex_ukb.R: primary analysis, Kim's recurrent-event C-index (ml_30) of every recurrent-event
+## run_kim_cindex_ukb.R: sensitivity analysis, Kim's recurrent-event C-index (ml_30) of every recurrent-event
 ## model vs EAU, UK Biobank test split, whole follow-up and 5 y.
 ## Env KIM_KEYS (comma list), KIM_BCHECK (bootstrap SE check for the primary, default 200).
 ## Writes kim_delta_cindex.csv to cfg$OUT_DIR (aggregate only).

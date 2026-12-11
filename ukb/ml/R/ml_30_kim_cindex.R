@@ -1,5 +1,6 @@
-## ml_30_kim_cindex.R: primary discrimination analysis of the recurrent-event models. Kim's C-index
-## for recurrent events, each model against EAU high risk.
+## ml_30_kim_cindex.R: sensitivity analysis of the recurrent-event discrimination. Kim's C-index for
+## recurrent events, each model against EAU high risk (the primary analysis is the stratified gap-time
+## Harrell's C, ml_25 / ml_29).
 ##
 ## Kim S, Schaubel DE, McCullough KP. A C-index for recurrent event data.
 ## Biometrics 2018;74:734-43 (eq. 3-4). For a pair of participants (i, j):

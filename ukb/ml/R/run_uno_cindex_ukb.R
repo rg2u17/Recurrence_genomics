@@ -1,4 +1,5 @@
-## run_uno_cindex_ukb.R: sensitivity analysis, stratified C-index comparison with EAU using Uno's C (ml_29).
+## run_uno_cindex_ukb.R: stratified C-index comparison with EAU (ml_29): Harrell's C with model and EAU CIs
+## (primary) and Uno's C (sensitivity).
 ## Env UNO_B (default cfg$B_BOOT), UNO_KEYS (comma list; default all recurrent-event models).
 ## Refits only the EAU-only reference (as ml_25). Writes uno_delta_cindex.csv to cfg$OUT_DIR.
 ##   ML_SIDE_CONFIG=config_icd_pair.R Rscript R/run_uno_cindex_ukb.R   (from ukb/ml/)

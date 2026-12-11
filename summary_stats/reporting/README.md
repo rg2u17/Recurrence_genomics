@@ -6,7 +6,7 @@ summary-statistic look-up of occurrence loci in the recurrence scan.
 
 Run every script from this folder, e.g. `Rscript fig06_prs_forest.R`. Paths come from `../config.R`
 (set `KSD_WORK`, `KSD_AOU_RESULTS`, `KSD_AOU_GWAS`, `KSD_UKB_GWAS` as needed). Outputs go to
-`DIR_FIGURES/prs/` and `DIR_FIGURES/gwas/`.
+`DIR_FIGURES/prs/`, `DIR_FIGURES/gwas/` and `DIR_FIGURES/stone_free/`.
 
 ## Synthetic data (no All of Us access)
 
@@ -22,6 +22,8 @@ Table 9) are skipped. Synthetic outputs must not be reported.
    `fig09_na_prs_eau.R`, `fig10_auc_all_models.R`, `fig11_recurrence_c_index.R`, `fig_all_ancestries.R`, `tables_prs.R`,
    `tables_prs_training_sensitivity.R`; then Supplementary Table 9: `Rscript supp_table9_values.R`, then
    `node supp_table9_docx.js <output.docx> <DIR_FIGURES>/prs/supp_table9_values.json` (run `npm install` here first).
+   Stone-free bias analysis: `stone_free_swl_sfr_meta.R` (its pooled rate is an input of `09_prs_case_control` section
+   10i), then, after 10h and 10i, `fig_stone_free_bias_analysis.R`.
 2. GWAS: `fig02_recurrence_manhattan.R`; `table_occurrence_loci_in_recurrence.R`; `fig03_locus_miami.R` (needs the
    occurrence Manhattan's label table from `summary_stats/occurrence_meta/`); `table_spare_suggestive_loci.R`.
 
@@ -41,7 +43,7 @@ figures carry a `.key` file, so a re-run redraws only what changed. A first run 
 | Fig 6 `fig_summary_cao_layout.*`, `supp_summary_cao_layout_{all_scores,by_ancestry,all_scores_by_ancestry}*` | `fig06_prs_forest.R` | `four_model_{occurrence,recurrence}_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv` (aou `09_prs_case_control` 9b, 10b); `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (aou `13_spare_split_prs`) |
 | Fig 7A `fig_recurrence_riskgroups_5y.*`, `recurrence_riskgroups_5y_values.csv`, `supp_recurrence_riskgroups_5y_by_ancestry*`, `recurrence_lowrisk_5y.csv` | `fig07a_risk_groups_5y.R` | `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
 | Fig 7B `fig_recurrence_riskgroup_curves.*`, `supp_recurrence_riskgroup_curves_by_ancestry*` | `fig07b_riskgroup_curves.R` | `prs_splits_riskgroup_curves_aou.csv` (10f) |
-| Fig 8 `fig_recurrence_dca_rules.*`, `supp_recurrence_dca_rules_by_ancestry*`, `recurrence_dca_deescalation_gain_by_panel.csv` | `fig08_dca_rules.R` | `prs_splits_dca_recurrence_aou.csv` (10c) |
+| Fig 8 `fig_recurrence_dca_rules.*`, `supp_recurrence_dca_rules_by_ancestry*`, `recurrence_dca_deescalation_gain_by_panel.csv` | `fig08_dca_rules.R` | `prs_splits_dca_recurrence_aou.csv` (10c); bootstrap CIs of the de-escalation gain from `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), drawn when present |
 | Fig 9 `fig_recurrence_na_prs_eau.*`, `recurrence_na_prs_eau_values.csv`, `supp_recurrence_na_prs_eau_by_ancestry*` | `fig09_na_prs_eau.R` | `prs_splits_recurrence_mcf_aou.csv` (10b), `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g) |
 | Fig 10 `fig_auc_all_models.*`, `auc_all_models_values.csv`, `supp_auc_*` | `fig10_auc_all_models.R` (`R/prs_auc_figure.R`) | `four_model_*_aou.csv` (9b), `spare_split_four_model_eur.csv` |
 | Fig 11 `fig_recurrence_c_index_all_models.*`, `recurrence_c_index_all_models_values.csv`, `supp_recurrence_c_index_*` | `fig11_recurrence_c_index.R` (`R/prs_auc_figure.R`) | as figure 10 |
@@ -52,6 +54,8 @@ figures carry a `.key` file, so a re-run redraws only what changed. A first run 
 | Combination sensitivity: `sensitivity_combination_vs_ancestry_matched.csv`, `supp_sensitivity_combination.*` | `tables_prs_training_sensitivity.R` | `four_model_*_aou.csv` (9b) |
 | Training choices: `supp_train_ct_selection.csv`, `supp_train_combination_weights.csv` | `tables_prs_training_sensitivity.R` | `prs_train_selection_aou.csv`, `prs_train_weights_aou.csv` (8b) |
 | Supplementary Table 9 (Word): `supp_table9_values.json`, then the docx | `supp_table9_values.R`, `supp_table9_docx.js` | `four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv`, `prs_train_selection_aou.csv`; `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (13) |
+| Stone-free rate after SWL for renal stones (random-effects meta-analysis of published RCT control arms): `stone_free/swl_renal_sfr_studies.csv`, `swl_renal_sfr_meta.csv`, `swl_renal_sfr_forest.png` | `stone_free_swl_sfr_meta.R` | RCT extraction tables in `KSD_SWL_RCT` (prepared input, below) |
+| Stone-free bias analysis figure `stone_free/ch6_stonefree_bias_analysis.{png,pdf}`, `ch6_stonefree_bias_analysis_values.csv` | `fig_stone_free_bias_analysis.R` | `prs_splits_stonefree_qba_recurrence_aou.csv` (10i), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
 | Updated MA against published scores: `updated_ma_vs_published_cao.csv`, `updated_ma_ratio_comparison.csv` | `tables_prs.R` | `prs_splits_occurrence_aou.csv`, `prs_splits_recurrence_aou.csv`; `prs_splits_ratio_compare_aou.csv` (10e) if present, else an unpaired (conservative) test |
 
 The PRS scripts also source `../../aou/lib/prs_splits.R` (split definitions).
@@ -78,6 +82,11 @@ In `summary_stats/R/`, shared with `occurrence_meta/` (figure 1 and the occurren
   `snps.txt`, `genes.txt`, `gwascatalog.txt`).
 - Cao et al. 2025 (Nat Commun) Supplementary Data 2, `41467_2025_58782_MOESM4_ESM.xls`, in `DIR_CAO/Cao2025_supplementary/`.
 - UK Biobank WGS occurrence GWAS `plink_wgs_ksd_no_ksd_gwas.txt` in `DIR_UKB_GWAS`.
+- SWL RCT extraction tables for `stone_free_swl_sfr_meta.R`, in the folder named by `KSD_SWL_RCT` (default
+  `KSD_WORK/swl_rct`): `Rearranged_for_MA_new.csv` (alpha-blocker RCTs) and `Stent.csv` (pre-stenting RCTs), one row
+  per comparison, with per-study control-arm counts from the published RCTs (`Author`, `Year`, `Control_n`, stone-free
+  count `Control SF_n` / `Control_SF_n`, stone-location counts `Control_{UP,MP,LP,RP,Prox_ureter,Mid_ureter,Dist_ureter,Renal_and_ureteric}_n`,
+  control-arm follow-up in months).
 
 ## Reference files (`reference/`)
 
@@ -90,7 +99,7 @@ In `summary_stats/R/`, shared with `occurrence_meta/` (figure 1 and the occurren
 ## Requirements
 
 R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggnewscale, ggrepel, gtable, scales, hexbin,
-readxl, ragg (optional). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the
+readxl, ragg (needed by `fig_stone_free_bias_analysis.R`, optional elsewhere), meta (stone-free meta-analysis). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the
 suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install or alias it elsewhere). Supplementary Table 9:
 Node.js with the `docx` package (`package.json`).
 

@@ -17,6 +17,13 @@ AOU_PAIRED_FILE <- file.path("aou_results", "paired",
                              sprintf("aou_model_set_paired_%s_vs_%s.csv",
                                      AOU_MODEL_SETS[["original"]], AOU_MODEL_SETS[["icd_pair"]]))
 
+# Polygenic score results read by 24_low_risk_summary.R: the decision-curve exports of
+# aou/notebooks/09_prs_case_control.ipynb (prs_splits_dca_recurrence_aou.csv, section 10c;
+# prs_splits_dca_rule_boot_recurrence_aou.csv, section 10h) and the 5-year risk-group values written by
+# summary_stats/reporting/fig07a_risk_groups_5y.R (recurrence_riskgroups_5y_values.csv)
+PRS_AOU_DIR    <- file.path("aou_results", "prs")
+PRS_RISK5_FILE <- file.path(PRS_AOU_DIR, "recurrence_riskgroups_5y_values.csv")
+
 # Figures and tables written by the reporting scripts
 REPORT_DIR <- "report"
 dir.create(REPORT_DIR, showWarnings = FALSE, recursive = TRUE)

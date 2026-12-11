@@ -1,5 +1,6 @@
-## ml_29_uno_cindex.R: sensitivity analysis of the stratified C-index comparison with EAU, using Uno's
-## censoring-weighted C in place of Harrell's.
+## ml_29_uno_cindex.R: the primary stratified C-index comparison with EAU (Harrell's C, with bootstrap CIs
+## for the model and EAU C) and its sensitivity analysis using Uno's censoring-weighted C in place of
+## Harrell's.
 ##
 ## Truncated Harrell's C depends on the censoring distribution; Uno's C weights each comparable pair by
 ## 1 / G(t)^2 (G = Kaplan-Meier of censoring), so its limit does not. All of Us has shorter, more heavily
@@ -72,7 +73,8 @@ uno_delta_cindex <- function(registry, clean_df, ag_df, keys = NULL,
       primary = identical(k, primary_key),
       n_participants = n, n_intervals = nrow(d), n_events = sum(d$event == 1L, na.rm = TRUE),
       G5_all = g[["G5_all"]], G5_min_stratum = g[["G5_min_stratum"]],
-      C_harrell_model = est[1], C_harrell_eau = est[2],
+      C_harrell_model = est[1], C_harrell_model_lo = q(bt[, 1])[1], C_harrell_model_hi = q(bt[, 1])[2],
+      C_harrell_eau = est[2], C_harrell_eau_lo = q(bt[, 2])[1], C_harrell_eau_hi = q(bt[, 2])[2],
       delta_harrell = est[1] - est[2], delta_harrell_lo = q(dh)[1], delta_harrell_hi = q(dh)[2],
       p_harrell = .p_boot(dh),
       C_uno_model = est[3], C_uno_model_lo = q(bt[, 3])[1], C_uno_model_hi = q(bt[, 3])[2],

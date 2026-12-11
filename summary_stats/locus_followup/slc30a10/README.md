@@ -28,8 +28,10 @@ Run every script from this folder. Paths come from `../config_local.R` / `.py` /
 | 15 | `15_hyprcoloc_slc30a10.R` | `results/slc30a10_hyprcoloc{,_grid,_pairs}.csv` |
 | 16 | `16_alphagenome_slc30a10.py` | `alphagenome/` (needs `ALPHAGENOME_API_KEY` in the environment) |
 | 17 | `17_make_slc30a10_figures.R` | `figures/slc30a10_figure1_locus.{pdf,png}`, `figures/slc30a10_figure2_recurrence.{pdf,png}` |
+| 18 | `18_make_slc30a10_supp_table12_integrated.R` | Supplementary Table 12: `slc30a10_supp_table12_integrated.{csv,docx}` and the split tables `slc30a10_supp_table12{a,b,c,d,e,f}.docx` |
+| 19 | `python3 19_make_slc30a10_supp_table12a_cohort.py` | `slc30a10_supp_table12a_cohort.docx` (Table 12a in the cohort layout, published rows only); also edits the intro of `slc30a10_supp_table12{b,c,d,e}.docx` |
 
-The figures use the UK Biobank-LD MR and joint-model files (`*_ukb.csv`), so run steps 10 and 11 with `LD_SOURCE=ukb`. `../shared/mr_power.R` runs after steps 10 (here) and the UMOD MR panel.
+The figures use the UK Biobank-LD MR and joint-model files (`*_ukb.csv`), so run steps 10 and 11 with `LD_SOURCE=ukb`. `../shared/mr_power.R` runs after steps 10 (here) and the UMOD MR panel. Step 18 reads the results of steps 07–15 (MR with both LD sources), `results/slc30a10_mr_power.csv` and the SPARE look-up below, and writes to `DIR_SLC` itself; step 19 runs after step 18.
 
 ## Inputs not produced by code in this repository
 
@@ -44,7 +46,11 @@ The figures use the UK Biobank-LD MR and joint-model files (`*_ukb.csv`), so run
   - `slc30a10_genotype_by_ancestry_aou.csv`;
   - `slc30a10_labs_by_genotype_aou.csv`, `slc30a10_labs_joint_aou.csv`;
   - `slc30a10_mcf_aou.csv`, `slc30a10_mcf_all_aou.csv`;
+  - `slc30a10_calcium_adjusted_recurrence_aou.csv`, `slc30a10_pv_{occurrence,recurrence,labs}_aou.csv`, `slc30a10_four_model_{reclass,wald}_aou.csv`, `slc30a10_prs_model_set_reclass_aou.csv` (step 18);
   - optional in-sample AoU LD `slc30a10_ld_{eur,pooled}.{pvar,ld.bin,afreq}` (section 3). Without these, step 09 uses UK Biobank LD for the recurrence scans and flags it.
+- **SPARE look-up (step 18):** `DIR_FIGURES/gwas/newma_occ_loci_in_recurrence.csv` (`SPARE_LOOKUP` in `../config_local.R`), written by `summary_stats/reporting/table_occurrence_loci_in_recurrence.R`.
+- **`results/slc30a10_phewas_3snps_all.csv` (step 18):** public PheWeb results for rs4846607, rs3011 and rs6541114, one row per variant and phenotype, columns `source` (`bbj`, `finngen_r12`, `ukb_saige`, `ukb_topmed`), `snp`, `phenocode`, `pheno`, `category`, `beta_alt` (per ALT allele), `se`, `p`, `n_cases`, `n`, `n_tests`.
+- **`results/slc30a10_allbyall_gene_burden.csv` (step 18):** the SLC30A10 gene-burden results of the public All of Us All by All browser (all masks, MAF cut-offs and phenotypes; column `pvalue` is read).
 - **`data_public/GCST90468065.region.tsv`:** serum calcium (Loya et al. 2025, UK Biobank). This is the GWAS Catalog harmonised file sliced to chr1:219,419,846-220,419,846 with its header row (columns `chromosome … variant_id rsid rs_id n hm_coordinate_conversion hm_code`), for example `tabix -h <harmonised .h.tsv.gz> 1:219419846-220419846`.
 - **`data_public/ukb_ld_polyfun/chr1_219000001_222000001.{npz,gz}`:** PolyFun UK Biobank LD matrices.
 - **`data_public/ucsc_refseq_region.json`:** the UCSC REST response for the `ncbiRefSeqSelect` track, hg38 chr1:219,400,000-220,420,000: `https://api.genome.ucsc.edu/getData/track?genome=hg38;track=ncbiRefSeqSelect;chrom=chr1;start=219400000;end=220420000`.
@@ -52,7 +58,8 @@ The figures use the UK Biobank-LD MR and joint-model files (`*_ukb.csv`), so run
 ## Requirements
 
 - **R:** data.table, coloc, susieR, MendelianRandomization, hyprcoloc (patched 0.0.2 build, see `../shared/`), ggplot2, patchwork, jsonlite.
-- **Python 3:** pandas, numpy, scipy; alphagenome for step 16.
+- **Python 3:** pandas, numpy, scipy; alphagenome for step 16; python-docx for step 19.
+- **pandoc** (`PANDOC`, default `pandoc` on the path) for step 18.
 - **Command-line tools:** bcftools, curl, `gzcat`, awk.
 - **Graphics:** step 17 writes PDFs through the macOS `quartz` device.
 
@@ -68,3 +75,6 @@ The figures use the UK Biobank-LD MR and joint-model files (`*_ukb.csv`), so run
 - **Ensembl REST VEP:** https://rest.ensembl.org/vep/human/region
 - **UCSC Genome Browser REST API:** https://api.genome.ucsc.edu/
 - **AlphaGenome API:** https://deepmind.google.com/science/alphagenome
+- **GTEx portal API v2** (single-tissue eQTL values in step 18): https://gtexportal.org/api/v2/
+- **PheWebs:** FinnGen R12 https://r12.finngen.fi/, UK Biobank SAIGE https://pheweb.org/UKB-SAIGE/, UK Biobank TOPMed-imputed https://pheweb.org/UKB-TOPMed/, BioBank Japan https://pheweb.jp/
+- **All of Us All by All browser:** https://allbyall.researchallofus.org/

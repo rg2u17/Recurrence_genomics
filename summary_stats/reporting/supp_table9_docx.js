@@ -35,7 +35,9 @@ const cell = (text, i, opts={}) => new TableCell({
 const section = (text) => new TableRow({ children: [ new TableCell({ columnSpan: 8, width: { size: total, type: WidthType.DXA }, borders,
   shading: { fill: 'F2F2F2', type: ShadingType.CLEAR, color: 'auto' }, margins: { top: 60, bottom: 60, left: 80, right: 80 },
   children: [ new Paragraph({ children: [ new TextRun({ text, font: FONT, size: 18, bold: true }) ] }) ] }) ] });
-const hdr = (h) => new TableRow({ tableHeader: false, children: h.map((x,i)=>cell(x,i,{bold:true, fill:'D9E2F3'})) });
+// No tableHeader flag: docx writes <w:tblHeader w:val="off"/> for false, which some readers (pandoc)
+// still treat as a header row and move to the top of the table.
+const hdr = (h) => new TableRow({ children: h.map((x,i)=>cell(x,i,{bold:true, fill:'D9E2F3'})) });
 const body = (rs) => rs.map(r => new TableRow({ children: r.c.map((t,i)=>cell(t,i,{bold:r.b, it:r.it})) }));
 const table = new Table({
   width: { size: total, type: WidthType.DXA }, columnWidths: widths,

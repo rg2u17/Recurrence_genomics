@@ -30,8 +30,14 @@ Run every script from this folder. Paths come from `../config_local.R` / `.py` /
 | 10 | `10_umod_hyprcoloc.R` | `results/umod_hyprcoloc.csv`, `umod_hyprcoloc_grid.csv`, `umod_hyprcoloc_pairs.csv` (needs `results/umod_coloc.csv` from step 8) |
 | 11 | `11_make_umod_flow_figure.R` | `figures/umod_followup_flow.{pdf,png}` |
 | 12 | `12_make_strobe_docx.js <checklist.md> <out.docx>` | STROBE-MR checklist table as Word (the checklist text itself is not released) |
+| 13 | `13_make_umod_supp_table.R` | `umod_supp_table_effects.{csv,docx}`: effect estimates (published, AoU recurrence, UTI and eGFR, phenome, MR) |
+| 14 | `14_make_umod_fig31_table.R` | `umod_fig31_effects_table.{csv,docx}`: every estimate plotted in `results/umod_figure2_recurrence` |
+| 15 | `15_make_umod_susie_coloc_table.R` | `umod_susie_coloc_table.{csv,docx}`: credible sets, coloc.susie, coloc.abf and HyPrColoc (needs step 10) |
+| 16 | `LC_ALL=en_GB.UTF-8 Rscript 16_make_umod_supp_table11_integrated.R` | Supplementary Table 11: `umod_supp_table11_integrated.{csv,docx}` and the split tables `umod_supp_table11{a,b,c,d,e}.docx` (merges steps 13–15) |
 
 `07_cis_mr_panel.R` is also sourced by the Rmd (UK Biobank LD); run standalone, it evaluates the Rmd's `readers` and `ld` chunks itself.
+
+Steps 13–16 write to `DIR_UMOD` itself and need the Rmd outputs, `results/umod_mr_instrument_summary.csv` and the SPARE look-up below.
 
 The Rmd's MR power and instrument-summary tables need `results/umod_mr_power.csv` from `../shared/mr_power.R`, which reads the Rmd's MR results: render the Rmd, run `mr_power.R`, then render again. The summary table is built by `mr_instrument_summary.R` (sourced by the Rmd; `results/umod_mr_instrument_summary.csv`).
 
@@ -43,6 +49,7 @@ Produced by other parts of this repository:
 - `DIR_AOU_GWAS/{EUR,AFR,AMR,EAS}_SPARE/spare_chr16.txt.gz` – AoU per-ancestry SPARE recurrence GWAS (`aou/notebooks/03_spare_gwas.ipynb`).
 - `DIR_AOU_GWAS/spare_mrmega_sumstats.txt.gz`, `DIR_AOU_GWAS/spare_method_compare/spare_pooled_sumstats.txt.gz` – SPARE MR-MEGA and pooled SPARE exports (`summary_stats/recurrence_gwas/`).
 - `data_ours/umod_*_aou.csv`, `data_ours/locus_chr16_20381010_*_aou.csv` – aggregate outputs of `aou/notebooks/15_umod.ipynb`, downloaded from the workbench.
+- `DIR_FIGURES/gwas/newma_occ_loci_in_recurrence.csv` (`SPARE_LOOKUP` in `../config_local.R`) – look-up of the occurrence loci in the recurrence GWAS (`summary_stats/reporting/table_occurrence_loci_in_recurrence.R`); read by step 13.
 
 Prepared inputs (downloaded by hand; no script here makes them):
 
@@ -57,6 +64,7 @@ Prepared inputs (downloaded by hand; no script here makes them):
 - R: data.table, coloc, susieR, MendelianRandomization, tidyverse (ggplot2, dplyr, forcats, stringr), gt, gtExtras, patchwork, ggrepel, ggtext, scales, jsonlite, htmltools, knitr, rmarkdown; hyprcoloc (patched build described in `../shared/hyprcoloc_helpers.R`). The Rmd saves PDFs with the macOS `quartz` device.
 - Python 3: numpy, pandas, scipy.
 - bcftools and curl (step 1); Node.js with the `docx` package (step 12).
+- pandoc (`PANDOC`, default `pandoc` on the path) and python3 for the Word tables (steps 13–16).
 
 ## External resources
 

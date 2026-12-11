@@ -1,12 +1,12 @@
 ## 18_concordance_statistics.R: the three concordance statistics for the recurrent-event models, each against
 ## EAU high risk, UK Biobank test split and All of Us (all ancestries and EUR), both definitions.
-## - Kim's recurrent-event C (primary; Kim, Schaubel & McCullough, Biometrics 2018): participant-level, whole
+## - Kim's recurrent-event C (sensitivity; Kim, Schaubel & McCullough, Biometrics 2018): participant-level, whole
 ##   follow-up. A pair is comparable when the two participants' numbers of further stones differ over their
 ##   common follow-up window, and concordant when the one with more stones has the higher score at the first
 ##   interval. Tied scores count 1/2 and tied counts are not comparable (the c-statistic of Spain et al.,
 ##   Diagn Progn Res 2026). Exact leave-one-participant-out jackknife CI; the primary model is tested alone,
 ##   with Holm adjustment across the rest. UK Biobank: R/run_kim_cindex_ukb.R; All of Us: 07 cell 10e-iii.
-## - Stratified gap-time Harrell's C at 5 years (sensitivity; R/run_primary.R, All of Us 07 cell 10e).
+## - Stratified gap-time Harrell's C at 5 years (primary; R/run_primary.R, All of Us 07 cell 10e).
 ## - Uno's censoring-weighted version of the stratified C (sensitivity; survival::concordance(timewt = "n/G2"),
 ##   same resamples as Harrell's). G(5) is the Kaplan-Meier probability of remaining uncensored 5 years after
 ##   an interval starts; when it is low, a few late pairs carry large weights. UK Biobank:
@@ -56,7 +56,7 @@ with_aou(kk, ka) %>% filter(key %in% show_keys) %>%
             `EAU` = f3(C_kim_eau),
             `ΔC vs EAU (95% CI)` = ci(delta_kim, delta_kim_lo, delta_kim_hi),
             `p (Holm)` = pv(ifelse(primary, p_kim, p_kim_holm))) %>%
-  tab(paste0("Kim's recurrent-event C-index, each model against EAU high risk at the first stone. ",
+  tab(paste0("Sensitivity analysis. Kim's recurrent-event C-index, each model against EAU high risk at the first stone. ",
              "● primary model (tested alone; Holm across all other recurrent-event models). ",
              "The pre-specified recurrent-event models are shown; every model is in kim_delta_cindex.csv / aou_kim_delta_cindex.csv."),
       align = "lllllcccc") %>%
@@ -81,14 +81,14 @@ if (!is.null(sc_) && nrow(sc_)) {
 ## The three statistics side by side, UK Biobank test split
 pd <- both(function(s) cache(s, "25_primary_delta_cindex.csv"))
 cmp <- bind_rows(
-  pd %>% filter(key %in% show_keys) %>% transmute(definition, key, stat = "Harrell, stratified (sensitivity)", d = delta_C, lo = delta_lo, hi = delta_hi),
+  pd %>% filter(key %in% show_keys) %>% transmute(definition, key, stat = "Harrell, stratified (primary)", d = delta_C, lo = delta_lo, hi = delta_hi),
   uk %>% filter(key %in% show_keys) %>% transmute(definition, key, stat = "Uno, stratified (sensitivity)", d = delta_uno, lo = delta_uno_lo, hi = delta_uno_hi),
-  kk %>% filter(key %in% show_keys, tau == "whole follow-up") %>% transmute(definition, key, stat = "Kim, whole follow-up (primary)", d = delta_kim, lo = delta_kim_lo, hi = delta_kim_hi))
+  kk %>% filter(key %in% show_keys, tau == "whole follow-up") %>% transmute(definition, key, stat = "Kim, whole follow-up (sensitivity)", d = delta_kim, lo = delta_kim_lo, hi = delta_kim_hi))
 p <- ggplot(cmp, aes(d, reorder(key_label(key), d), colour = stat)) +
   geom_vline(xintercept = 0, linetype = 2, colour = COL[["grey"]]) +
   geom_pointrange(aes(xmin = lo, xmax = hi), position = position_dodge(width = 0.6), size = 0.3) +
   facet_wrap(~ definition) +
-  scale_colour_manual(values = c(`Harrell, stratified (sensitivity)` = "#2f5d8a", `Uno, stratified (sensitivity)` = "#c0703a", `Kim, whole follow-up (primary)` = "#2a7f62"), name = NULL) +
+  scale_colour_manual(values = c(`Harrell, stratified (primary)` = "#2f5d8a", `Uno, stratified (sensitivity)` = "#c0703a", `Kim, whole follow-up (sensitivity)` = "#2a7f62"), name = NULL) +
   labs(x = "Improvement in C over EAU (UK Biobank test)", y = NULL,
        title = "Three concordance statistics for the same models")
 save_fig(p, "concordance_statistics", height = 4.2)

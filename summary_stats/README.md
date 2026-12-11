@@ -7,8 +7,8 @@ These analyses run on GWAS summary statistics and aggregate results only, with n
 | `occurrence_meta/` | 13-cohort kidney stone occurrence meta-analysis: harmonisation, LDSC intercepts, IVW-LDSC (primary), MR-MEGA heterogeneity, sensitivity analyses, leave-target-out metas, FUMA tables, Manhattan plots | `aou/04_ksd_gwas` export; third-party summary statistics |
 | `prs_weights/` | PRS-CSx and LDpred2 inputs and weights from the leave-target-out metas; Cao et al. 2025 replication inputs; UK Biobank EUR PRS-CS | `occurrence_meta/` |
 | `recurrence_gwas/` | All of Us SPARE recurrence meta (pooled, IVW, MR-MEGA), index-event-bias correction, FUMA, colocalisation, locus dossier | `aou/03_spare_gwas` export; `occurrence_meta/` |
-| `locus_followup/` | UMOD rs77924615 and SLC30A10 rs4846607: regional association, LD (UK Biobank via PolyFun), colocalisation, SuSiE, HyPrColoc, cis-Mendelian randomisation | `occurrence_meta/`, `recurrence_gwas/`; aggregate exports of `aou/15_umod`, `aou/16_slc30a10` |
-| `reporting/` | Figures and tables: Manhattan/Miami plots, the pre-specified look-up of occurrence loci in the recurrence GWAS, PRS forest plots, risk groups, decision curves, AUC/C-index plots, comparison tables | all of the above; aggregate exports of `aou/09_prs_case_control` |
+| `locus_followup/` | UMOD rs77924615 and SLC30A10 rs4846607: regional association, LD (UK Biobank via PolyFun), colocalisation, SuSiE, HyPrColoc, cis-Mendelian randomisation; Supplementary Tables 11 (UMOD) and 12 (SLC30A10) | `occurrence_meta/`, `recurrence_gwas/`, `reporting/` (occurrence-locus look-up); aggregate exports of `aou/15_umod`, `aou/16_slc30a10` |
+| `reporting/` | Figures and tables: Manhattan/Miami plots, the pre-specified look-up of occurrence loci in the recurrence GWAS, PRS forest plots, risk groups, decision curves, AUC/C-index plots, comparison tables, stone-free bias analysis figure and the SWL stone-free meta-analysis of published RCT control arms | all of the above; aggregate exports of `aou/09_prs_case_control`; prepared SWL RCT extraction tables |
 | `reference/` | Small curated look-up tables (published signals, gene labels, monogenic stone genes, NephQTL2 portal look-ups) | none |
 | `R/` | GWAS plotting and labelling helpers shared by `occurrence_meta/` and `reporting/` | none |
 
@@ -48,6 +48,6 @@ Each folder works in its own subfolder of `KSD_WORK`. Run scripts from the folde
   - SlopeHunter, indexevent, CMplot, ggplot2, patchwork
   - Rsamtools, rtracklayer, GenomicRanges
   - EnsDb.Hsapiens.v86
-- **Python 3 packages:** numpy, pandas, scipy, h5py; python-pptx (figures only).
+- **Python 3 packages:** numpy, pandas, scipy, h5py; python-pptx (figures only); python-docx (`locus_followup/slc30a10/19`).
 - **Tools:** MR-MEGA v0.2, PLINK 1.9 / 2, PRS-CSx (commit bdf5f30, with `prs_weights/prscsx_numpy24_fix.patch`), bcftools, pandoc.
 - **macOS only:** some scripts call `gzcat` and the `quartz` PDF device. On Linux, use `zcat` and `pdf()`/`cairo_pdf()`.

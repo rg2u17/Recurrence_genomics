@@ -1,6 +1,7 @@
 ## run_recurrent_calibration_ukb.R: steps 1-3 and the decision curves of ml_28 on the finished caches
 ## (no refitting). Writes recurrent_calibration_*.csv/.pdf, recurrent_recalibration_coefficients.csv,
-## recurrent_dca.*, recurrent_count_calibration*.csv/.pdf to cfg$OUT_DIR.
+## recurrent_dca.*, recurrent_count_calibration*.csv/.pdf to cfg$OUT_DIR. Env RC_B (bootstrap replicates,
+## default 200), RC_M (Monte Carlo paths per participant for the count scale, default 1000).
 ##   ML_SIDE_CONFIG=config_icd_pair.R Rscript R/run_recurrent_calibration_ukb.R   (from ukb/ml/)
 source("config.R")
 if (nzchar(Sys.getenv("ML_SIDE_CONFIG"))) source(Sys.getenv("ML_SIDE_CONFIG"))

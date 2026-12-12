@@ -14,7 +14,7 @@
 #     summary (E-utilities), IMPC significant mouse phenotypes (IMPC Solr), and the monogenic stone-gene panel
 #     (../reference/stone_genes_monogenic.csv).
 # Only gene IDs and public coordinates are sent to these public services; every response is cached in
-# locus_dossier/cache/ so a rerun is offline. Outputs (aggregate results only, DIR_RECUR/locus_dossier/):
+# locus_dossier/cache/ so a repeated run works offline. Outputs (aggregate results only, DIR_RECUR/locus_dossier/):
 #   spare_loci_dossier.csv, spare_loci_by_ancestry.csv, spare_genes_dossier.csv, spare_genes_gtex_tpm.csv,
 #   spare_genes_gtex_heatmap.png
 # Run from this folder: Rscript 06_spare_locus_dossier.R

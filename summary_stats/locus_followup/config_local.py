@@ -1,7 +1,7 @@
 """Paths for locus_followup/: the shared summary_stats paths (../config.py) made absolute.
 
-Relative paths are taken from summary_stats/, so every folder shares one KSD_WORK.
-Import from a subfolder script after adding this folder to sys.path.
+Relative paths are taken from summary_stats/ (the R config takes them from locus_followup/, so use an absolute
+KSD_WORK). Import from a subfolder script after adding this folder to sys.path.
 """
 import os
 import sys

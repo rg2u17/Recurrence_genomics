@@ -2,7 +2,10 @@
 # Run in an R cell on the workbench from the directory where 04_ksd_gwas and 03_spare_gwas ran; inputs not
 # found there are fetched from the workspace bucket's data/ folder.
 #   source("~/gwas_sample_sizes_aou.R")
-# Output: gwas_sample_sizes_aou.csv (aggregate counts; counts from 1 to 20 are written as "<=20").
+# Inputs: ksd_pheno.txt, covar_ksd_<anc>.txt and chr22_<anc>.KSD.glm.logistic.hybrid (04_ksd_gwas);
+# anc_null_summary.csv and ag_pheno_regwas.tsv (03_spare_gwas Step 2; the .tsv is only in 03's folder).
+# Output: gwas_sample_sizes_aou.csv (aggregate counts; counts from 1 to 20 are written as "<=20"), downloaded
+# to DIR_AOU_RES for summary_stats/recurrence_gwas.
 # Each block is checked against the analysed sample: plink2 OBS_CT for KSD, the null-model summary for SPARE.
 
 suppressMessages(library(data.table))

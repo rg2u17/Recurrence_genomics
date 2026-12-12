@@ -7,7 +7,8 @@
 #      downloaded from the RAP project),
 #      the genome-wide GRCh38 bfile used for the C+T profiles (GENO)
 # Out: LDpred2_AoU_{EUR,AFR,AMR,EAS}_score.sscore, LDpred2_UKB_EUR_score.sscore (.profile with PLINK 1.9),
-#      uploaded to the project; download them into the working directory of the R steps
+#      uploaded to the current project folder (dx pwd); dx download them into the working directory of
+#      06_ct_evaluation.Rmd and recurrence_models/04_prognostic_accuracy_with_prs.Rmd
 # Run: on the UK Biobank RAP, GENO=<bfile stem> bash 05_score_ldpred2_rap.sh
 set -euo pipefail
 GENO=${GENO:-ukb_wgs_merged}                     # the bfile behind the C+T profiles

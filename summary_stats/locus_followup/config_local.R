@@ -1,5 +1,6 @@
-# Paths for locus_followup/: the shared summary_stats paths (../../config.R) made absolute (relative paths are
-# taken from summary_stats/, so every folder shares one KSD_WORK).
+# Paths for locus_followup/: the shared summary_stats paths (../../config.R), plus pandoc and the SPARE look-up.
+# ../../config.R already makes a relative KSD_WORK absolute against locus_followup/ (the parent of the working folder),
+# so the step below leaves it there: set KSD_WORK to an absolute path to share one KSD_WORK with the other folders.
 # Source from a subfolder (umod/, slc30a10/, shared/): source("../config_local.R")
 source(file.path("..", "..", "config.R"))
 .abs <- function(p) if (grepl("^(/|~)", p)) path.expand(p) else file.path(dirname(dirname(getwd())), p)

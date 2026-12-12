@@ -6,9 +6,9 @@
 # with independent blocks; figshare 19213299, downloaded once into WORK); needs ~64 GB RAM and ~40 GB disk.
 # Same LD reference, QC, chains and convergence filter as 08_ldpred2_weights.ipynb.
 # Out: ldpred2_aou_eur_weights.txt, ldpred2_ukb_eur_weights.txt (CHR POS A1 A0 BETA, GRCh38,
-#      A1 = effect allele; upload to the RAP for 05_score_ldpred2_rap.sh) and
-#      ldpred2_params_aou_to_ukb.csv (h2, p, chains), all in the working directory
-# Run: Rscript 04_fit_ldpred2_local.R (in the working directory holding the GWAS files)
+#      A1 = effect allele; read by 05_score_ldpred2_rap.sh from the working directory, else from the project)
+#      and ldpred2_params_aou_to_ukb.csv (h2, p, chains), all in the working directory
+# Run: on the UK Biobank RAP, Rscript 04_fit_ldpred2_local.R (in the working directory holding the GWAS files)
 SOURCES <- c("eur", "ukb")                # fitted in this order; drop one to skip it
 COUNTS  <- list(eur    = c(cases = 21145, controls = 279706),
                 ukb    = c(cases = 11344, controls = 468977))

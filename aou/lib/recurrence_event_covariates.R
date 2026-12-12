@@ -1,8 +1,9 @@
 # =============================================================================
 # recurrence_event_covariates.R -- re-ascertain, at EVERY stone event (the index
 # stone and each recurrence), (1) the presentation / intervention and (2) EAU
-# high-risk status. Sourced by 02_recurrence_phenotype (All of Us) and the UK Biobank
-# recurrence-model analysis.
+# high-risk status. Sourced from ~/ by 02_recurrence_phenotype (All of Us; the event
+# covariates cell, which writes event_covariates_aou.csv) and by the UK Biobank
+# recurrence-model analysis. Defines functions only; writes nothing itself.
 # -----------------------------------------------------------------------------
 # reascertain_presentation(codes, window_days)
 #     Coded stone events -> one row per EPISODE (= stone event), with the episode

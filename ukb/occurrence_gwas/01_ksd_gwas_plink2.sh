@@ -6,6 +6,7 @@
 # In : pheno_allsf_nsf.txt (FID, IID, pheno 1 = KSD / 0 = no KSD, covariates; see ukb/README.md), KEEP (the
 #      European-ancestry participants, FID IID), and the DRAGEN WGS BGEN + .sample file per chromosome
 #      (ukb24309_c{CHR}_b0_v1, in the project's mounted DRAGEN BGEN folder; override with BGEN_DIR / BGEN_PREFIX).
+#      PHENO, KEEP and THREADS (default: all cores) can also be set in the environment.
 # Out: ukb_chr{CHR}.pheno.glm.logistic.hybrid (+ .log) in the working directory, combined by 02_combine_chromosomes.R.
 # Run: bash 01_ksd_gwas_plink2.sh [first chr] [last chr]
 set -euo pipefail

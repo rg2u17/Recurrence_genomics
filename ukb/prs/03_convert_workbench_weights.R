@@ -2,9 +2,10 @@
 # Parts C and D) to the layout 05_score_ldpred2_rap.sh reads. afr / amr / eas were fitted with 1000 Genomes
 # LD of the same ancestry.
 # In : ldpred2_aou_{eur,afr,amr,eas}_weights_workbench.txt (aggregate weights: ID A1 BETA,
-#      ID = chrN:pos:REF:ALT), downloaded from the workbench bucket's data/ldpred2/
+#      ID = chrN:pos:REF:ALT): the workbench bucket's data/ldpred2/ldpred2_aou_<anc>_weights.txt, saved
+#      under this name and uploaded to the RAP
 # Out: ldpred2_aou_{eur,afr,amr,eas}_weights.txt (CHR POS A1 A0 BETA, GRCh38)
-# Run: Rscript 03_convert_workbench_weights.R (in the working directory holding the inputs)
+# Run: on the UK Biobank RAP, Rscript 03_convert_workbench_weights.R (in the working directory holding the inputs)
 suppressMessages(library(data.table))
 for (src in c("eur", "afr", "amr", "eas")) {
   f_in  <- sprintf("ldpred2_aou_%s_weights_workbench.txt", src)

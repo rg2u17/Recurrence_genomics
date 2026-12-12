@@ -6,9 +6,9 @@ range) so a dummy file can never be mistaken for, or silently joined against, a
 real extract. Written to dummy_data/ rather than the real data directories so it
 cannot overwrite anything.
 
-Format constraints taken from the parsing code, not guessed:
+Format constraints required by the parsing code:
   * `diagnoses_icd10` is a "|"-separated string of BARE codes ("N200|E119"), not
-    code+description — recurrence_identification_*.R compares with
+    code+description: ukb/phenotype/02_recurrence_identification.R compares with
     `diagnoses_icd10 == "N200"`, which only works on bare codes.
   * the date_..._array_N columns are united with sep="|" and split positionally
     against the code list, so the k-th code must line up with the k-th date.

@@ -1,8 +1,11 @@
 # UK Biobank SPARE GWAS, step 3 of 3: the recurrent-event scan, with the same settings as the All of
 # Us runner (aou/notebooks/03_spare_gwas.ipynb) so the summary statistics can be meta-analysed.
 # Runs on the RAP (JupyterLab R kernel or RStudio) after steps 1 and 2.
-# Output: spare_ukb_<anc>.txt.gz, per-variant SPARE summary statistics (Chr, SNP = chr:pos:REF:ALT,
-# A1, A2, BP, MAF, pSPA, pMG, log_HR_approx, ...); aggregate results, uploaded to spare_gwas_ukb/.
+# In : obj_null_ukb_<anc>.rds (step 1) and ukb_spare_chr{1..22}.bed/.bim/.fam (step 2), fetched from
+#      spare_gwas_ukb/ with dx download.
+# Output: spare_ukb_<anc>_chr{1..22}.txt (per chromosome), combined into spare_ukb_<anc>.txt.gz: per-variant
+# SPARE summary statistics (Chr, SNP = chr:pos:REF:ALT, A1, A2, BP, MAF, pSPA, pMG, log_HR_approx, ...);
+# aggregate results, uploaded to spare_gwas_ukb/.
 # Run: Rscript 03_run_spare.R
 
 suppressMessages({ library(data.table); library(parallel) })

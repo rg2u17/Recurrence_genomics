@@ -26,7 +26,7 @@ setkey(rec_meta, CHR, BP)
   stopifnot(nrow(x) == nrow(g), all(abs(x$P / x$p_fuma - 1) < 1e-6))
   x[order(P)]
 }
-# A FUMA job run on an earlier version of a meta no longer matches its lead p-values; that set then falls back to
+# When a FUMA job's lead p-values do not match the meta (a job run on another version of it), that set falls back to
 # distance-clumped leads (500 kb, as the primary loci table). The source used is recorded in attr "source".
 .fuma_or_clump <- function(job, w) {
   x <- tryCatch(.fuma_leads(job, w), error = function(e) NULL)

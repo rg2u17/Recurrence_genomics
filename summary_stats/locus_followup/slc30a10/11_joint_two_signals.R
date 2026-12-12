@@ -4,6 +4,8 @@
 # outcome and the manganese GWAS (rs6541114 is missing from UKB, FinnGen, the meta and the EUR SPARE file).
 # Also a 'conditional Wald ratio': joint stone effect / joint manganese effect of the manganese variant,
 # i.e. the manganese-instrument estimate with the rs4846607 haplotype held fixed.
+# Inputs (DIR_SLC): data_ours/ region files, data_public/{kg_eur_region.gt.tsv,manganese.region.std.tsv,GCST90468065.region.tsv},
+# data_public/ukb_ld/ with LD_SOURCE=ukb.
 # Output: DIR_SLC/results/slc30a10_joint_two_signals[_ukb].csv. Run from this folder: [LD_SOURCE=ukb] Rscript 11_joint_two_signals.R
 source("../config_local.R"); CODE_DIR <- getwd(); setwd(DIR_SLC)
 suppressPackageStartupMessages(library(data.table))

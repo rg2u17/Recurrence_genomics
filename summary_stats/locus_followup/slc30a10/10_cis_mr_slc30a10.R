@@ -11,6 +11,8 @@
 # r2 <= 0.1 + random-effects IVW with correlated variants.
 # Also: rs4846607 alone (Wald) against every outcome incl. the AoU pooled SPARE (no LD needed), and an
 # approximate Steiger test for the top variant.
+# Inputs (DIR_SLC): data_ours/ region files, data_public/GCST90468065.region.tsv, manganese.region.std.tsv; LD from
+# data_public/kg_eur_region.gt.tsv (01_kg_eur_region.sh) or data_public/ukb_ld/ (LD_SOURCE=ukb).
 # Outputs: DIR_SLC/results/slc30a10_cis_mr_<exposure>_<ld>.csv, slc30a10_lead_wald_<exposure>.csv. Run from this folder:
 #   EXPOSURE=calcium Rscript 10_cis_mr_slc30a10.R                   LD from 1000G high-coverage EUR
 #   EXPOSURE=manganese LD_SOURCE=ukb Rscript 10_cis_mr_slc30a10.R   UK Biobank LD (05_prep_ukb_ld_polyfun.py)

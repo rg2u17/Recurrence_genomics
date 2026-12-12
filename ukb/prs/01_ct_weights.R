@@ -4,7 +4,7 @@
 # For each source: <prefix>_for_prs.txt (SNP A1 A2 BETA P CHR BP; A1 = effect allele, BETA = log-odds),
 # <prefix>_SNP.pvalue (ID P) and <prefix>_range_list (the p-value thresholds), read by 02_ct_plink.sh.
 # A source whose weight file already exists, or whose GWAS is not in the working directory, is skipped.
-# Run: Rscript 01_ct_weights.R (in the working directory holding the GWAS files)
+# Run: on the UK Biobank RAP, Rscript 01_ct_weights.R (in the working directory holding the GWAS files)
 suppressPackageStartupMessages(library(data.table))
 
 p.threshold <- c("1e-8", "1e-6", "1e-4", "0.01", "0.05", "0.1", "0.5", "1")

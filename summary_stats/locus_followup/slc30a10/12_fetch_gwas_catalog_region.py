@@ -2,6 +2,7 @@
 # chr1:219,669,846-220,169,846, GRCh38) that is in the UK Biobank LD panel: only these can be assigned to a
 # SuSiE credible set by LD. Mirrors ../umod/04_fetch_gwas_catalog_region.py.
 # The v2 API ignores region filters, so this queries /api/v2/associations?rs_id= once per variant.
+# Input: data_public/ukb_ld/ukb_ld_slc30a10_region.pvar (05_prep_ukb_ld_polyfun.py).
 # Raw JSON: DIR_SLC/data_public/gwas_catalog_slc30a10_region/raw/. Run from this folder:  python3 -I 12_fetch_gwas_catalog_region.py
 import json, os, shutil, sys, time, urllib.request
 

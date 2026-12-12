@@ -1,4 +1,5 @@
 # Lead variant per trait in the rs4846607 +/- 500 kb window (GRCh38), and rs4846607's own association.
+# Inputs: DIR_SLC/data_ours/ region files from 00_extract_region.sh (occurrence cohorts and metas, AoU SPARE).
 # Output: DIR_SLC/results/slc30a10_region_leads.csv. Run from this folder: python3 -I 07_region_leads.py
 import glob, math, os, sys
 import pandas as pd

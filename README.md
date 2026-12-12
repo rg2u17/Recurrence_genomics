@@ -1,13 +1,14 @@
-# ksd-genomics
+# Kidney Stone Disease Genomics
 
-Code for clinical and genomic prediction of kidney stone disease (KSD) occurrence and recurrence in UK Biobank and All of Us
+Code for the clinical and genomic prediction of kidney stone disease (KSD) occurrence and recurrence in UK Biobank and All of Us.
 
-## Author: 
-- Rob Geraghty 
-- Newcastle University 
+## Author
+
+- Rob Geraghty
+- Newcastle University
 - ORCID [0000-0002-9128-5173](https://orcid.org/0000-0002-9128-5173)
 
-## This Repo covers:
+## What this repository covers
 
 - **Recurrence phenotyping and clinical risk stratification:** symptomatic stone episodes, recurrence, and the European Association of Urology (EAU) risk criteria, in UK Biobank and All of Us.
 - **Recurrence prediction models:** machine-learning and recurrent-event models developed in UK Biobank and validated externally in All of Us.
@@ -42,31 +43,91 @@ In UK Biobank, the dates of ICD-coded hospital diagnoses are assigned in two way
 - Geraghty RM. *Development and Feasibility Evaluation of a New Standard of Care for Investigation of Patients with Kidney Stone Disease: A Multi-Omic Machine Learning Approach.* PhD thesis, Newcastle University, 2026.
   - Code: all of the above, plus the recurrence prediction models (`ukb/ml/`, `aou/notebooks/06`, `07`, `14`).
 
-## Repository layout
+## Where each part runs
 
-| Folder | Runs in | Content |
+The analyses run in three places. Participant-level data never leave the biobank platform they belong to; only summary statistics, model bundles and aggregate results move between them.
+
+| Environment | Folder | What runs there |
 |---|---|---|
-| [`aou/`](aou/README.md) | All of Us Researcher Workbench | 16 notebooks in run order, plus `lib/` functions |
-| [`ukb/`](ukb/README.md) | UK Biobank Research Analysis Platform and the analysis environment its derived files are uploaded to | phenotype, recurrence models, ML pipeline (`ml/`), occurrence GWAS, PRS scoring, SPARE GWAS |
-| [`summary_stats/`](summary_stats/README.md) | Any machine | meta-analysis, PRS weights, recurrence GWAS post-processing, locus follow-up, figures and tables (summary statistics and aggregate results only) |
-| [`dummy_data/`](dummy_data/README.md) | Any machine | synthetic UK Biobank-shaped extracts and synthetic PRS result tables for testing |
+| UK Biobank Research Analysis Platform (RAP) | [`ukb/`](ukb/README.md) | Every UK Biobank analysis: phenotypes, recurrent-event models, the ML pipeline and its reporting, the occurrence GWAS, polygenic scoring and the SPARE GWAS |
+| All of Us Researcher Workbench | [`aou/`](aou/README.md) | Every All of Us analysis: 16 notebooks in run order, plus `lib/` functions |
+| Local machine | [`summary_stats/`](summary_stats/README.md) | Meta-analysis, PRS weights, recurrence GWAS post-processing, locus follow-up, figures and tables, from summary statistics and aggregate results only |
 
-Each folder's README gives its run order, inputs and outputs. The biobank and summary-statistic steps interleave, because the PRS weights are built from a meta-analysis that includes the All of Us GWAS:
+[`dummy_data/`](dummy_data/README.md) holds synthetic UK Biobank-shaped extracts and synthetic PRS result tables, for testing the code without access to either biobank.
 
-1. **Phenotypes, models and GWAS in each biobank:**
-   - UK Biobank: phenotype, recurrence models, then the ML pipeline, whose slim model bundles are exported to All of Us; the occurrence GWAS (`ukb/occurrence_gwas/`).
-   - All of Us: notebooks `01`–`04`, exporting the occurrence summary statistics.
-2. **Meta-analysis and PRS weights** (`summary_stats/occurrence_meta/`, `prs_weights/`). The weights are uploaded to All of Us and to the UK Biobank RAP.
-3. **Scoring and follow-up in each biobank:**
-   - All of Us: notebooks `05`–`16`.
-   - UK Biobank: `ukb/prs/`, `ukb/recurrence_models/04`, and the SPARE GWAS (`ukb/spare_gwas/`).
-4. **Recurrence GWAS, locus follow-up, figures and tables** (`summary_stats/recurrence_gwas/`, `locus_followup/`, `reporting/`), from the aggregate results exported in step 3.
+Files are moved by hand:
+
+- **From the RAP:** download with `dx download` (aggregate results only, following UK Biobank's rules on exporting results); upload to the RAP with `dx upload`.
+- **From All of Us:** download from the workspace bucket (aggregate results only, counts below 20 suppressed); upload to the bucket with `gsutil cp`, as each notebook describes.
+
+```mermaid
+flowchart LR
+  subgraph RAP["UK Biobank RAP"]
+    U1["Phenotype and recurrence models"]
+    U2["Occurrence GWAS"]
+    U3["ML pipeline"]
+    U4["PRS scoring, SPARE GWAS"]
+    U5["ML reporting"]
+  end
+  subgraph LOCAL["Local machine (summary_stats/)"]
+    L1["Occurrence meta-analysis"]
+    L2["PRS weights"]
+    L3["Recurrence GWAS, locus follow-up, reporting"]
+  end
+  subgraph AOU["All of Us Workbench"]
+    A1["01-04 Phenotype and GWAS"]
+    A2["05-16 PRS, ML validation, locus follow-up"]
+  end
+  U2 -- "UKB GWAS summary statistics" --> L1
+  A1 -- "AoU GWAS summary statistics" --> L1
+  L1 --> L2
+  L2 -- "leave-AoU-out meta, weights" --> A2
+  L2 -- "leave-UKB-out weights" --> U4
+  U3 -- "slim model bundles" --> A2
+  A1 -- "AoU EUR GWAS, LDpred2 weights" --> U4
+  A2 -- "aggregate exports" --> L3
+  A2 -- "aggregate validation and PRS exports" --> U5
+  U1 --> U3
+```
+
+## How to run the project, step by step
+
+The biobank and summary-statistic steps interleave, because the PRS weights are built from a meta-analysis that includes the All of Us GWAS, and the All of Us validation uses models trained in UK Biobank. Each folder README gives the exact commands, inputs and outputs of every step named here, and ends with an "Outputs passed on" section listing what to download or upload next.
+
+### Step 1. Set up the three environments
+
+1. **UK Biobank RAP:** create a project with access to the approved dataset, start a JupyterLab or RStudio session (instance sizes in [`ukb/README.md`](ukb/README.md), "Before you start"), clone this repository into the session and install the R packages with `Rscript ukb/rap/install_packages.R`.
+2. **All of Us Workbench:** create a Controlled Tier workspace on the v9 CDR, upload the files in `aou/lib/` and the notebooks in `aou/notebooks/` to the Jupyter home folder, and set the CDR dataset in each notebook's setup cell ([`aou/README.md`](aou/README.md), "Before you start").
+3. **Local machine:** clone this repository, set `KSD_WORK` in `summary_stats/config.R`, install the packages and tools, and download the third-party summary statistics and public resources ([`summary_stats/README.md`](summary_stats/README.md)).
+
+### Step 2. Phenotypes, recurrence models and occurrence GWAS in each biobank
+
+1. **RAP:** the grid analysis (phenotype, recurrence identification under both definitions, EAU ascertainment, recurrent-event models), the PWP sensitivity analyses and the occurrence GWAS (`ukb/` steps 1–3).
+2. **RAP:** the ML pipeline for both recurrence definitions (`ukb/ml/`, steps 1–9). Download the slim model bundles (`outputs_<definition>/models_slim/`) and upload them to the All of Us bucket as `models_slim_sets/<model set>/`.
+3. **All of Us:** notebooks `01`–`04` (EAU risk, recurrence phenotype, SPARE recurrence GWAS, KSD occurrence GWAS).
+4. **Download:** from the RAP, the UK Biobank occurrence summary statistics (`plink_wgs_ksd_no_ksd_gwas_add.txt.gz`); from All of Us, the per-chromosome occurrence GWAS results of each ancestry (`04`), the SPARE results (`03`) and the GWAS sample sizes (`lib/gwas_sample_sizes_aou.R`).
+
+### Step 3. Meta-analysis and PRS weights (local)
+
+1. `summary_stats/occurrence_meta/`: harmonisation, LDSC, the primary IVW-LDSC meta-analysis, MR-MEGA, sensitivity analyses and the leave-target-out metas.
+2. `summary_stats/prs_weights/`: PRS-CSx and LDpred2 inputs and weights.
+3. **Upload:** the leave-All-of-Us-out meta-analysis and the PRS-CSx and Cao et al. 2025 weights to the All of Us bucket; the leave-UK-Biobank-out weights to the RAP.
+
+### Step 4. Scoring, validation and follow-up in each biobank
+
+1. **All of Us:** notebooks `05`–`16` (PRS builds and scoring, external validation of the UK Biobank models, LDpred2 weights, split-sample SPARE PRS, UMOD and SLC30A10 follow-up). Download their aggregate exports.
+2. **RAP:** upload the All of Us European occurrence GWAS and LDpred2 weights, then run the polygenic scoring (`ukb/prs/`), the PRS recurrence models (`ukb/recurrence_models/04`) and the SPARE GWAS (`ukb/spare_gwas/`).
+
+### Step 5. Recurrence GWAS, locus follow-up, figures and tables
+
+1. **Local:** `summary_stats/recurrence_gwas/`, `locus_followup/` and `reporting/`, from the aggregate results downloaded in step 4.
+2. **RAP:** upload the All of Us validation and PRS exports into the ML working directory (`aou_results/`), then run the ML reporting scripts (`ukb/ml/reporting/`).
 
 ## Data access
 
 No individual-level data are included. Access to the source data:
 
-- **UK Biobank:** application 43879, via the UK Biobank Access Management System (https://www.ukbiobank.ac.uk/enable-your-research). Analyses ran on the Research Analysis Platform.
+- **UK Biobank:** application 43879, via the UK Biobank Access Management System (https://www.ukbiobank.ac.uk/enable-your-research). All analyses ran on the Research Analysis Platform.
 - **All of Us:** Controlled Tier, v9 curated data repository (CDR), via the Researcher Workbench (https://www.researchallofus.org). Exported results follow the All of Us Data and Statistics Dissemination Policy: no counts below 20.
 - **Third-party GWAS summary statistics used in the meta-analysis:**
 

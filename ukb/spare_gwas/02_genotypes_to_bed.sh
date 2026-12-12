@@ -3,8 +3,11 @@
 # as in aou/notebooks/03_spare_gwas.ipynb (plink2 --keep <stone formers> --geno 0.05 --maf 0.01
 # --make-bed), so MAF and call rate are computed within the recurrence cohort. Launches one Swiss
 # Army Knife job per chromosome. Run in a RAP terminal (dx logged in to the project) after step 1.
-# Set GENO_DIR / GENO_STEM to the WGS PLINK files used for the UKB occurrence GWAS ({CHR} = 1..22);
-# the script checks every chromosome's .pgen/.pvar/.psam before launching anything.
+# In : ukb_spare_eids.txt (step 1, in /spare_gwas_ukb/) and the DRAGEN WGS PLINK 2 files per chromosome
+#      (GENO_DIR / GENO_STEM below, {CHR} = 1..22; edit them if the files differ). The script checks every
+#      chromosome's .pgen/.pvar/.psam, and that /spare_gwas_ukb/bed/ is empty, before launching anything.
+# Out: ukb_spare_chr{1..22}.bed/.bim/.fam, written by the jobs to /spare_gwas_ukb/bed/.
+# Run: bash 02_genotypes_to_bed.sh
 set -euo pipefail
 
 PROJ_FOLDER="spare_gwas_ukb"                       # outputs of step 1 live here

@@ -5,11 +5,11 @@
 # scans that are each corrected the same way. MR-MEGA itself cannot be corrected (multi-df test, no single per-allele
 # effect), so each ancestry is corrected first and MR-MEGA is run on the corrected inputs.
 #   Recurrence:  the four per-ancestry SPARE MR-MEGA inputs from step 01 (DIR_AOU_GWAS/mrmega_local/spare_<anc>.txt;
-#                effects on ALT; minor allele count >= 20), SE SPA-calibrated as in 03 (se = |beta| / z_SPA).
-#   Occurrence:  the primary 13-cohort IVW + LDSC meta (as 03).
+#                effects on ALT; minor allele count >= 20), SE SPA-calibrated as in 02 (se = |beta| / z_SPA).
+#   Occurrence:  the primary 13-cohort IVW + LDSC meta (as 02).
 #   Slope:       per ancestry, Dudbridge Hedges-Olkin (indexevent) on variants with MAF >= 1% in that ancestry,
 #                clumped on that ancestry's 1000 Genomes super-population (r2 < 0.01, 1 Mb, occurrence chi-square first).
-#   Correction:  beta_adj = beta - b * beta_occ, se_adj from Dudbridge eq. 4 (as 03); variants in both scans only.
+#   Correction:  beta_adj = beta - b * beta_occ, se_adj from Dudbridge eq. 4 (as 02); variants in both scans only.
 #   MR-MEGA:     --qt --pc 1 on the four corrected scans (as the uncorrected SPARE MR-MEGA); p from the chi-square.
 # Outputs (DIR_RECUR/by_ancestry/): slopes_by_ancestry.csv, spare_<anc>_ieb.txt (MR-MEGA inputs),
 #   spare_mrmega_ieb_dudbridge.txt.gz (CHR, BP, ref, alt, p, beta_0, se_0, N). Aggregate results only.
@@ -39,7 +39,7 @@ for (a in ANC) {
   d <- oc[x, on = .(MARKERNAME = MK), nomatch = 0]
   d[, sg := fifelse(EA == A1, 1, -1)][, b_rec := sg * BETA]
   z <- qnorm(d$P / 2, lower.tail = FALSE)
-  d[, se_rec := fifelse(is.finite(z) & z > 0 & BETA != 0, abs(BETA) / z, SE)]          # SPA-calibrated, as 03
+  d[, se_rec := fifelse(is.finite(z) & z > 0 & BETA != 0, abs(BETA) / z, SE)]          # SPA-calibrated, as 02
   log_("%s: %s variants, %s in the occurrence meta", toupper(a), format(nrow(x), big.mark = ","), format(nrow(d), big.mark = ","))
   # slope: MAF >= 1% here, clumped on this ancestry's 1000G samples
   m <- merge(d[pmin(EAF, 1 - EAF) >= 0.01 & grepl("^rs", rsid), .(MARKERNAME, rsid, A1, A2, chi2 = (b_occ / se_occ)^2)],

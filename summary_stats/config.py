@@ -1,4 +1,8 @@
-"""Paths shared by every script under summary_stats/ (mirrors config.R)."""
+"""Paths shared by the Python scripts under summary_stats/ (same defaults as config.R).
+
+Set KSD_WORK (and optionally the others) in the environment, or edit the defaults. Relative paths are left
+relative here; locus_followup/config_local.py, which the scripts import, makes them absolute against summary_stats/.
+"""
 import os
 
 KSD_WORK = os.environ.get("KSD_WORK", "ksd_work")

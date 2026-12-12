@@ -1,5 +1,6 @@
-# Paths shared by every script under summary_stats/.
-# Set KSD_WORK (and optionally the others) in the environment, or edit the defaults.
+# Paths shared by every R script under summary_stats/ (config.py and config.sh hold the same defaults).
+# Set KSD_WORK (and optionally the others) in the environment, or edit the defaults; an absolute path is safest.
+# Sourced through each folder's config_local.R, or directly as source("../config.R") from reporting/.
 KSD_WORK      <- Sys.getenv("KSD_WORK", "ksd_work")                        # all inputs, intermediate files and results
 DIR_SUMSTATS  <- Sys.getenv("KSD_SUMSTATS", file.path(KSD_WORK, "sumstats"))  # downloaded third-party GWAS (FinnGen, BBJ, CKB, MVP, Cao)
 DIR_AOU_GWAS  <- Sys.getenv("KSD_AOU_GWAS", file.path(KSD_WORK, "aou_gwas"))  # All of Us GWAS exported from the workbench (aou/ notebooks 03, 04)
@@ -17,7 +18,9 @@ DIR_AOU_RES   <- Sys.getenv("KSD_AOU_RESULTS", file.path(KSD_WORK, "aou_results"
 DIR_UKB_RES   <- Sys.getenv("KSD_UKB_RESULTS", file.path(KSD_WORK, "ukb_results"))  # aggregate result files from UK Biobank
 DIR_FIGURES   <- file.path(KSD_WORK, "figures")
 
-# Scripts run from their own subfolder; relative paths are taken from this summary_stats/ folder.
+# A relative path is made absolute against the parent of the working folder: summary_stats/ for scripts run from a
+# direct subfolder (occurrence_meta/, prs_weights/, recurrence_gwas/, reporting/), but locus_followup/ for scripts
+# run from locus_followup/<sub>/, so set an absolute KSD_WORK for the locus follow-ups.
 .ss_abs <- function(p) if (grepl("^(/|~)", p)) path.expand(p) else file.path(dirname(getwd()), p)
 for (.v in c("KSD_WORK", grep("^DIR_", ls(), value = TRUE))) assign(.v, .ss_abs(get(.v)))
 rm(.v)

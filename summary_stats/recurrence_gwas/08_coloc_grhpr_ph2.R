@@ -14,7 +14,7 @@
 #    oxalate, the metabolites read out GRHPR activity in this sample and the test of the recurrence lead is meaningful.
 # 4. Kidney: GRHPR eQTL variants of the Liu et al. 2022 kidney eQTL meta-analysis (significant pairs only) looked up
 #    in the recurrence and occurrence scans.
-# Recurrence: Dudbridge-corrected pooled AoU SPARE scan (as 08). coloc.abf with p1 = p2 = 1e-4, p12 = 1e-5 (and 5e-6).
+# Recurrence: Dudbridge-corrected pooled AoU SPARE scan (as 07). coloc.abf with p1 = p2 = 1e-4, p12 = 1e-5 (and 5e-6).
 # Outputs (aggregate results only): DIR_RECUR/coloc_grhpr/{ph2_coloc_summary.csv, ph2_lead_lookup.csv,
 #   ph2_top_variant_per_trait.csv, ph2_regional.png, kidney_grhpr_eqtl_vs_recurrence.csv}; window slices cached in
 #   coloc_grhpr/eqtl_cache/. Run from this folder: Rscript 08_coloc_grhpr_ph2.R

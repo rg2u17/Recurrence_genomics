@@ -5,12 +5,13 @@
 # Loci: the FUMA loci of the Dudbridge-corrected pooled SPARE scan (05_fuma_spare_dudbridge_loci.R).
 # Genes: each locus's candidate protein-coding genes (06_spare_locus_dossier.R: eQTL-mapped, within the span +/- 50 kb,
 #   or nearest).
-# Expression data (as 08 / 09 for GRHPR):
+# Expression data (as 07 / 08 for GRHPR):
 #   eQTL Catalogue release 7, GRCh38, remote tabix of the lead +/- 500 kb window: GTEx v8 kidney cortex (QTD000261),
 #     liver (QTD000266), whole blood (QTD000356), transverse colon (QTD000231), small intestine (QTD000321);
 #     Lepik 2017 blood (QTD000373).
 #   Liver eQTL meta-analysis, Broadaway et al. 2024 (N up to 1,183; hg19 -> GRCh38 by liftOver), streamed from the
-#     Zenodo archive (not extracted) and filtered to the windows and candidate genes; the chain file is the one 09 fetches.
+#     Zenodo archive (not extracted) and filtered to the windows and candidate genes; the chain file is the one 08
+#     downloads (run 08 first, without SKIP_LIVER).
 #   Kidney eQTL meta-analysis, Liu et al. 2022 (n = 686; significant pairs only, q < 0.01): look-up, not coloc.
 # Recurrence: Dudbridge-corrected pooled AoU SPARE scan. coloc.abf, p1 = p2 = 1e-4, p12 = 1e-5 (and 5e-6); a gene-
 # dataset pair is tested when >= 50 variants are shared. At each lead the eQTL effect is read at the lead or, when the

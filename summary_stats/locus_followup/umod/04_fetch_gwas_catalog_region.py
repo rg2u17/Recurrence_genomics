@@ -1,6 +1,7 @@
 # GWAS Catalog associations for every variant in the UMOD fine-mapping window (rs77924615 +/- 250 kb, GRCh38)
 # that is in the UK Biobank LD panel: only these can be assigned to a SuSiE credible set by LD. The v2 REST API
 # ignores region filters, so this queries /api/v2/associations?rs_id= once per variant.
+# Input: $DIR_UMOD/data_public/ukb_ld_polyfun_region/ukb_ld_umod_region.pvar (03_prep_ukb_ld_polyfun.py).
 # Raw JSON goes to $DIR_UMOD/data_public/gwas_catalog_umod_region/raw/.
 # Run from this folder:  python3 -I 04_fetch_gwas_catalog_region.py
 import json, os, sys, time, urllib.request

@@ -2,6 +2,8 @@
 # the UMOD follow-up and of the MR and SuSiE steps): every pair among serum calcium, whole-blood manganese, stone
 # occurrence (EUR cohorts and the leave-AoU-out meta) and stone recurrence (AoU pooled and EUR SPARE). Default priors (p12 = 1e-5) plus
 # p12 = 5e-6 as a sensitivity. Variants matched on position + allele set; coloc uses beta and varbeta.
+# Inputs (DIR_SLC): data_ours/ region files (00_extract_region.sh), data_public/GCST90468065.region.tsv,
+# data_public/manganese.region.std.tsv (04_prep_manganese.py).
 # Output: DIR_SLC/results/slc30a10_coloc_abf.csv.  Run from this folder: Rscript 08_coloc_abf_slc30a10.R
 source("../config_local.R"); CODE_DIR <- getwd(); setwd(DIR_SLC)
 suppressMessages({ library(data.table); library(coloc) })

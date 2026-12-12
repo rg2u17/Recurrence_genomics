@@ -1,4 +1,4 @@
-## Rebuilds <cfg$CACHE_DIR>/11_predictions.rds (every registry cell, test split) from the finished
+## run_collect_predictions.R: rebuilds <cfg$CACHE_DIR>/11_predictions.rds (every registry cell, test split) from the finished
 ## caches, as the pipeline's stage-11 collect_predictions() call does.
 ##   ML_SIDE_CONFIG=config_icd_pair.R Rscript R/run_collect_predictions.R   (from ukb/ml/)
 source("config.R")

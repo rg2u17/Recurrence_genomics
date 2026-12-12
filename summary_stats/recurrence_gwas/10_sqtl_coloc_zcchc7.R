@@ -13,9 +13,9 @@
 #   traits with at least one SuSiE credible set; traits with no splicing QTL anywhere are absent. That loses nothing for
 #   coloc (a trait with no QTL cannot support H4): an absent ZCCHC7 trait means no detectable sQTL in that dataset.
 # Genes: ZCCHC7 (primary) plus the locus's other candidate genes (from 06_spare_locus_dossier.R; secondary).
-# Recurrence: Dudbridge-corrected pooled AoU SPARE scan (window cache from 10). coloc.abf, p1 = p2 = 1e-4,
+# Recurrence: Dudbridge-corrected pooled AoU SPARE scan (window cache from 09). coloc.abf, p1 = p2 = 1e-4,
 #   p12 = 1e-5 (and 5e-6); each molecular trait tested separately when >= 50 variants are shared.
-# Interpretation thresholds (as 08-10): PP.H4 >= 0.8 shared variant; 0.5-0.8 possible; PP.H3 >= 0.8 distinct.
+# Interpretation thresholds (as 07-09): PP.H4 >= 0.8 shared variant; 0.5-0.8 possible; PP.H3 >= 0.8 distinct.
 #   Many traits per gene are tested (one per intron / event / exon / transcript), so a lone 0.5-0.8 is weak evidence.
 # Outputs (aggregate results only): DIR_RECUR/coloc_sqtl_zcchc7/{sqtl_coloc_summary.csv,
 #   sqtl_coloc_best_by_gene_dataset.csv, sqtl_lead_lookup.csv, sqtl_regional.png}; slices cached in cache/.

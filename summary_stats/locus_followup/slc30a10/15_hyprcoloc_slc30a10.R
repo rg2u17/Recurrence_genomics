@@ -5,6 +5,7 @@
 #   cohorts recurrence (AoU EUR SPARE), occurrence UKB WGS EUR, MVP EUR, FinnGen R12, serum calcium, manganese
 # MAF reference: UKB WGS EUR occurrence frequencies.
 # Two-trait checks: every pair in each set with HyPrColoc at the coloc.abf prior (p12 = 1e-5), beside coloc.abf.
+# Inputs (DIR_SLC): data_ours/ region files, data_public/GCST90468065.region.tsv, data_public/manganese.region.std.tsv.
 # Outputs: DIR_SLC/results/slc30a10_hyprcoloc.csv, slc30a10_hyprcoloc_grid.csv, slc30a10_hyprcoloc_pairs.csv
 # Run from this folder: Rscript 15_hyprcoloc_slc30a10.R
 source("../config_local.R"); CODE_DIR <- getwd(); setwd(DIR_SLC)

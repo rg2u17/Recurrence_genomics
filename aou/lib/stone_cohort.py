@@ -4,6 +4,8 @@ Defines (a) what counts as a symptomatic kidney-stone event and (b) the BigQuery
 person cohort built from it. Loaded by 01_eau_risk.ipynb and
 02_recurrence_phenotype.ipynb so that both notebooks select the same people;
 participants missing from eau_risk.csv would otherwise be classed as EAU low risk.
+15_umod.ipynb and 16_slc30a10.ipynb load it from the working folder for the same
+cohort and for CENSUS_TS. It defines constants and cohort_sql(); it writes nothing.
 
 Cohort = persons with >= 1 symptomatic stone event (SNOMED standard-concept name OR
 ICD-9/10 code), with EHR data, aged 18-120. It is not restricted by WGS or

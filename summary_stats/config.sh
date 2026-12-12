@@ -1,4 +1,6 @@
-# Paths shared by every shell script under summary_stats/ (mirrors config.R). Source it: . "$(dirname "$0")/../config.sh"
+# Paths shared by the shell scripts under summary_stats/ (same defaults as config.R). Set KSD_WORK (and optionally the
+# others) in the environment, or edit the defaults. Relative paths are left relative here; each folder's
+# config_local.sh, which the scripts source, makes them absolute against summary_stats/.
 KSD_WORK=${KSD_WORK:-ksd_work}
 DIR_SUMSTATS=${KSD_SUMSTATS:-$KSD_WORK/sumstats}
 DIR_AOU_GWAS=${KSD_AOU_GWAS:-$KSD_WORK/aou_gwas}

@@ -1,7 +1,8 @@
 # Figure 7A: KM-derived 5-year recurrence risk by PRS percentile cut-off (Updated MA, LDpred2-auto), low-risk groups
 # (below the cut) and high-risk groups (at or above it), alone and with EAU low / high risk; plus the low-risk group
 # table. Inputs: DIR_AOU_RES/prs_splits_lowrisk5y_recurrence_aou.csv, prs_splits_highrisk5y_recurrence_aou.csv
-# (09_prs_case_control sections 10d, 10f). Outputs: DIR_FIGURES/prs/fig_recurrence_riskgroups_5y.*,
+# (09_prs_case_control sections 10d, 10f); estimates and participant-bootstrap CIs from
+# prs_splits_riskgroups_boot_recurrence_aou.csv (section 10k2) where present. Outputs: DIR_FIGURES/prs/fig_recurrence_riskgroups_5y.*,
 # recurrence_riskgroups_5y_values.csv, supp_recurrence_riskgroups_5y_by_ancestry*, recurrence_lowrisk_5y.csv.
 # Run from summary_stats/reporting/: Rscript fig07a_risk_groups_5y.R
 source("R/prs_helpers.R")
@@ -11,11 +12,36 @@ HR_F <- file.path(RES_DIR, "prs_splits_highrisk5y_recurrence_aou.csv")
 HAVE_LR <- !SYNTHETIC && file.exists(LR_F)
 HAVE_HR <- !SYNTHETIC && file.exists(HR_F)
 if (!HAVE_LR) message("prs_splits_lowrisk5y_recurrence_aou.csv not found (09_prs_case_control section 10d): no output")
+# Bootstrap CIs: section 10k2 re-estimates every 10d / 10f group (Bottom / Top c, alone and within EAU) with 1,000
+# participant-bootstrap replicates; estimate and CI are taken from there. 10d's named groups: not top 25% = bottom 75%,
+# not top 5% = bottom 95%, Q1 = bottom 20%, Q1-Q2 = bottom 40%. High side: PRS >= cut = top (1 - cut).
+RB_F <- file.path(RES_DIR, "prs_splits_riskgroups_boot_recurrence_aou.csv")
+HAVE_RB <- !SYNTHETIC && file.exists(RB_F)
+.boot_risk5 <- function(d, side) {
+  if (!HAVE_RB) return(d)
+  rb <- read_csv(RB_F, show_col_types = FALSE) %>% filter(kind == "risk5", analysis %in% c("First stone", "Any event")) %>%
+    transmute(.p = panel, .o = ifelse(analysis == "First stone", "First recurrence", "Any event"), .e = eau, .k = group,
+              b_est = estimate, b_lo = lo, b_hi = hi)
+  NAMED <- c(`Not top 25% (bottom 75%)` = "Bottom 0.75", `Not top 5% (bottom 95%)` = "Bottom 0.95",
+             `Q1 (bottom 20%)` = "Bottom 0.2", `Q1-Q2 (bottom 40%)` = "Bottom 0.4",
+             `Top 25%` = "Top 0.25", `Top 5%` = "Top 0.05", `Q5 (top 20%)` = "Top 0.2", `Q4-Q5 (top 40%)` = "Top 0.4")
+  d <- d %>% mutate(.p = panel, .o = outcome, .e = sub("^EAU ", "", eau),
+                    .k = ifelse(scan, if (side == "low") paste("Bottom", as.character(round(cut, 2))) else
+                                        paste("Top", as.character(round(1 - cut, 2))), unname(NAMED[group]))) %>%
+    left_join(rb, by = c(".p", ".o", ".e", ".k"))
+  if (any(is.na(d$b_est) & is.finite(d$risk5))) warning("10k2 bootstrap file: some 10d / 10f groups not matched")
+  d <- d %>% mutate(hit = !is.na(b_est), risk5 = ifelse(hit, b_est, risk5),   # unmatched rows keep their 10d / 10f values
+                    risk5_lo = ifelse(hit, b_lo, risk5_lo), risk5_hi = ifelse(hit, b_hi, risk5_hi)) %>% select(-hit) %>%
+    select(-.p, -.o, -.e, -.k, -b_est, -b_lo, -b_hi)
+  if ("below_20" %in% names(d)) d <- d %>% mutate(below_20 = ifelse(is.finite(risk5), risk5 < 0.2, NA),
+                                                  below_20_ci = ifelse(is.finite(risk5_hi), risk5_hi < 0.2, NA))
+  d
+}
 
 # Low-risk groups: 5-year risk = 1 - Kaplan-Meier at 5 years; first event (from the index stone, EAU at the index
-# stone) and any event (every transition, EAU at its start, participant-clustered robust CI)
+# stone) and any event (every transition, EAU at its start); participant-bootstrap CI (10k2), else robust CI (10d)
 if (HAVE_LR) {
-  lr <- read_csv(LR_F, show_col_types = FALSE) %>%
+  lr <- read_csv(LR_F, show_col_types = FALSE) %>% .boot_risk5("low") %>%
     mutate(panel = factor(PANEL_LAB[panel], PANEL_LAB), outcome = factor(outcome, c("First recurrence", "Any event"), labels = c("First event", "Any event")),
            eau = factor(eau, c("EAU any", "EAU low")))
   lr_t <- lr %>% filter(!scan | cut == 1) %>%
@@ -31,7 +57,7 @@ if (HAVE_LR) {
 # Low- and high-risk lines on one percentile axis, faceted by outcome; EAU low / high risk alone as green / red dashed
 # reference lines labelled in the right margin
 if (HAVE_LR && HAVE_HR) {
-  hr5 <- read_csv(HR_F, show_col_types = FALSE) %>%
+  hr5 <- read_csv(HR_F, show_col_types = FALSE) %>% .boot_risk5("high") %>%
     mutate(panel = factor(PANEL_LAB[panel], PANEL_LAB), outcome = factor(outcome, c("First recurrence", "Any event"), labels = c("First event", "Any event")),
            eau = factor(eau, c("EAU any", "EAU high")))
   LH_COL <- c(`Low risk PRS` = "#56B4E9", `Low risk PRS + EAU low` = "#009E73",

@@ -168,7 +168,17 @@ prediction_instability <- function(registry, clean_df, ag_df,
       fit <- fitter(rec$transform(st, bt, in_training = TRUE),
                     hp = ent$best_hp, feat_cols = ent$feat_cols)
       if (is.null(fit$model)) { vlog("  b", b, ": fit failed", level = "warn"); next }
-      sc <- score(fit, st)
+      ## An untuned binary cell (logistic regression) is Platt-recalibrated on the
+      ## calibration rows in ml_09 (run_cv); the refit repeats this so it is on the
+      ## same scale as the original. Cox cells have no Platt step.
+      pl <- NULL
+      if (is_bin && isTRUE(cfg$PLATT_CALIBRATE) && length(sp$cal_idx)) {
+        cal_pp <- rec$transform(st, df[sp$cal_idx, , drop = FALSE], in_training = FALSE)
+        pcal   <- tryCatch(fit$predict_risk(cal_pp), error = function(e) NULL)
+        if (!is.null(pcal)) pl <- fit_platt(pcal, cal_pp$actual, cal_pp$ipcw)
+        if (is.null(pl)) { vlog("  b", b, ": Platt failed", level = "warn"); next }
+      }
+      sc <- score(fit, st, pl)
       rm(st, fit)
     }
     ## out-of-bag: a development participant's prediction from this refit counts

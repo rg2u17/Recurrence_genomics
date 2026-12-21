@@ -41,7 +41,7 @@ ml/
 - R with: tidyverse, data.table, survival, randomForestSRC, randomForest, ranger,
   xgboost, caret, mice, recipes, pROC, timeROC, cutpointr, coxme, glmnet, Boruta, uwot, fastshap, iml,
   gt, kableExtra, knitr, rmarkdown, cli, reticulate, survivalmodels, dcurves, pmsampsize, pmvalsampsize,
-  ggrepel, patchwork, scales; for the reporting figures also ggh4x, gtable and ragg. `load_ml_packages()`
+  ggrepel, patchwork, scales; for the reporting figures also ggh4x, gtable, hexbin and ragg. `load_ml_packages()`
   installs missing CRAN packages from the pipeline's list when it can.
 - DeepHit/DeepSurv: a conda environment named `r-pycox` (used through reticulate) with `pycox`, `torch`,
   `torchtuples` and `numpy<2`. If it cannot be set up, `cfg$RUN_DL` is set to `FALSE` and those cells are
@@ -225,7 +225,11 @@ of `outputs_<def>/` at the end of step 9 and downloaded from there (`ukb/README.
 Runs every instability refit for the definition: the primary model `pwp_gt_all_portable_prs_ag` (bootstrap,
 B = `cfg$INSTAB_B` = 200), the per-outcome tree winners (out-of-bag, B = 200) and the other tree models
 shipped to All of Us (out-of-bag, B = `cfg$INSTAB_B_AOU` = 100), each in its own R process via
-`R/run_instability.R` (resumable).
+`R/run_instability.R` (resumable). The two logistic regressions of the main figures (first stone and pooled
+any stone) are then run with B = 200 (bootstrap), and `R/run_instability_plotdata.R` writes the per-interval
+plot data of the supplementary instability figures from the cached refits (it fits nothing, and skips a model
+whose refits are not all cached): by default for the two logistic regressions and the primary model, then for
+the pooled any-stone XGBoost + PRS and XGBoost-AG + PRS models (out-of-bag).
 
 **Inputs:** `outputs_<def>/models_slim/manifest_slim.csv` (so it runs after step 5) and
 `cache_<def>/10_holdout_metrics.csv`.
@@ -234,11 +238,18 @@ shipped to All of Us (out-of-bag, B = `cfg$INSTAB_B_AOU` = 100), each in its own
 
 ```bash
 Rscript R/run_instability_set.R
+for KEY in glm_all_portable_from_event1_rec_def1 glm_all_portable_from_eventAny_rec_def1; do
+  Rscript R/run_instability.R $KEY 200 bootstrap
+done
+Rscript R/run_instability_plotdata.R
+Rscript R/run_instability_plotdata.R xgb_all_portable_prs_from_eventAny_rec_def1:oob xgb_ag_all_portable_prs_ag:oob
 ```
 
 **Outputs:** the refits in `cache_<def>/26_instability/<key>/` (participant level), the summaries
-`cache_<def>/26_instability_*` and `outputs_<def>/instability_*.pdf`. Parallel chunks are described under
-"Notes".
+`cache_<def>/26_instability_*` (including `26_instability_calibration_<key>.csv`),
+`outputs_<def>/instability_*.pdf`, and the plot data `cache_<def>/26_instability_plotdata_<key>[_oob].rds`
+(participant level). The logistic-regression refits can run as parallel chunks (e.g. `1 100` and `101 200`),
+as described under "Notes".
 
 ### Step 7. Compare the model categories and draw the risk-tier curves
 
@@ -341,17 +352,19 @@ dx download -r $PROJ/ml/aou_results
 dx download $PROJ/ml/{inter_event_time_km_summary_aou.csv,virtual_stone_clinic_recurrence_rates_aou.csv,thesis_anyevent_tdauc5y.csv}
 ```
 
-**Run:** `reporting/01_recurrence_levels.R` first, then `02`–`26` in any order, then the original-definition
-calibration figure and the XLSX table:
+**Run:** `reporting/01_recurrence_levels.R` first, then `02`–`28` in any order, then the original-definition
+calibration and instability figures and the XLSX table:
 
 ```bash
 for f in reporting/[0-9]*.R; do Rscript "$f"; done
 FIG_SET=original Rscript reporting/21_calibration.R
+FIG_SET=original Rscript reporting/27_instability_models.R
 python3 reporting/26_top_predictors_xlsx.py
 dx upload --brief -r --parents --path $PROJ/ml/ report figures_adhoc
 ```
 
-**Outputs:** tables (HTML, CSV, XLSX) and figures (PDF; PNG for `19`–`24`) in `report/`; `figures_adhoc/`.
+**Outputs:** tables (HTML, CSV, XLSX) and figures (PDF; PNG for `19`–`24`, `27` and `28`) in `report/`;
+`figures_adhoc/`.
 These are aggregate and are downloaded to the local `DIR_UKB_RES` after a small-cell check.
 
 | Script | Reads | Writes (in `report/`) |
@@ -382,6 +395,14 @@ These are aggregate and are downloaded to the local `DIR_UKB_RES` after a small-
 | `24_low_risk_summary.R` | `cache_icd_pair/11_predictions.rds`, `07b_clean_dr.csv`, `04_ag_intervals.csv`; `outputs_icd_pair/models_slim/tier_cuts.csv`; `aou_results/icd_pair_ma/aou_eau_head_to_head`, `aou_km_by_tier_5yr_risk`; `aou_results/prs/` | `fig_ch6_lowrisk_summary`, `fig_ch6_lowrisk_values.csv`, `fig_ch6_dca_at20.csv` |
 | `25_cindex_sensitivity.R` | `outputs_icd_pair/uno_delta_cindex.csv`, `kim_delta_cindex.csv`; `aou_results/icd_pair_ma/aou_{uno,kim}_delta_cindex` | `tabS_cindex_sensitivity.csv` |
 | `26_top_predictors.R`, then `26_top_predictors_xlsx.py` | `outputs_icd_pair/models_slim/` (`manifest_slim.csv`, `model_<key>.rds`), `effect_sizes_pwp_logistic.csv` | `tabS_top_predictors_{long,frequency,not_estimable}.csv`, `tabS_top_predictors.xlsx` |
+| `27_instability_models.R` (`FIG_SET` = `icd_pair` or `original`) | `cache_<def>/26_instability_plotdata_<key>[_oob].rds` (participant level, read in-script only), `26_instability_calibration_<key>[_oob].csv` | `figS_instability_{first,any,rec,any_xgb,rec_xgb}` / `figS_instability_original_*`, with `_summary.csv` |
+| `28_instability_all_models.R` | `cache_<def>/26_instability_overall_*.csv`, `26_instability_by_tier_*.csv` (both definitions) | `figS_instability_allmodels`, `figS_instability_allmodels.csv` |
+
+The main figures and tables of the recurrence-model results come from `19`–`22`, and their supplementary
+figures and tables from `19` (two risk tiers), `21` and `27` (both with `FIG_SET=original`), `23`, `25`, `26`
+and `28`. Two supplementary items are All of Us exports of `07_ml_external_validation` used as they are: the
+European-ancestry decision-curve CIs (`aou_dca_ci_eur__<ICD-pair set>.csv`, net benefit at a 20% threshold)
+and the paired comparison of the two definitions (`aou_model_set_paired_<original set>_vs_<ICD-pair set>.pdf`).
 
 `R/ss_validation_tte.R` stands alone (`Rscript R/ss_validation_tte.R`). It computes the external-validation
 sample size for a time-to-event outcome by simulation, from aggregate All of Us inputs written into the script,
@@ -407,7 +428,7 @@ Reporting writes `figures_adhoc/` (UK Biobank EAU head-to-head and recurrence le
 
 ## Requirements
 
-See "Session and packages". The reporting scripts `19`–`24` write their PDFs with the macOS `quartz` device
+See "Session and packages". The reporting scripts `19`–`24`, `27` and `28` write their PDFs with the macOS `quartz` device
 (`grDevices::quartz(type = "pdf")`) and their PNGs with ragg. R on the RAP (Linux) has no `quartz` device, so
 there these scripts stop at their first PDF; the CSV tables they write before that point are kept.
 

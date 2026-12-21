@@ -18,11 +18,11 @@ Standalone scripts that draw the reported PRS and GWAS figures and write the com
 
 ### Synthetic data (no All of Us access)
 
-If the core All of Us files (`four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence,recurrence_mcf}_aou.csv`) are not found in `DIR_AOU_RES`, the PRS scripts read the synthetic copies in `../../dummy_data/nb13_sections9_10` instead and print a warning. Figures 6, 9, 10 and 11 and most PRS tables are then drawn from synthetic numbers; outputs that need other All of Us files (figures 7A, 7B, 8, the paired comparison, per-event and training-choice tables, Supplementary Table 9) are skipped. Synthetic outputs must not be reported.
+If the core All of Us files (`four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence,recurrence_mcf}_aou.csv`) are not found in `DIR_AOU_RES`, the PRS scripts read the synthetic copies in `../../dummy_data/nb13_sections9_10` instead and print a warning. Figures 6, 9, 10 and 11 and most PRS tables are then drawn from synthetic numbers; outputs that need other All of Us files (figures 7A, 7B, 8, the raw recurrence figure, the paired comparison, per-event and training-choice tables, Supplementary Table 9) are skipped. The scripts of Steps 10, 12 and 13 read `DIR_AOU_RES` only and have no synthetic fallback. Synthetic outputs must not be reported.
 
 ## Steps
 
-The GWAS steps (2–5) run after `../recurrence_gwas/`; Step 4 also needs `../occurrence_meta/13_manhattan_fuma_style.R`. The PRS steps (6–10) can run in any order once the All of Us exports are in place, except where stated.
+The GWAS steps (2–5) run after `../recurrence_gwas/`; Step 4 also needs `../occurrence_meta/13_manhattan_fuma_style.R`. The PRS steps (6–13) can run in any order once the All of Us exports are in place, except where stated.
 
 ### Step 1. Pool the SWL stone-free rate (`stone_free_swl_sfr_meta.R`)
 
@@ -64,7 +64,7 @@ Recurrence look-up table of each suggestive locus of the pooled SPARE scan.
 
 ### Step 6. Draw the PRS figures 6–11 (`fig06_*.R` … `fig11_*.R`)
 
-Forest plots, risk groups, risk-group curves, decision curves, Nelson-Aalen curves, AUC and C-index plots (Updated MA, LDpred2-auto, where a figure shows one score).
+Forest plots, risk groups, risk-group curves, decision curves, Nelson-Aalen curves, AUC and C-index plots (Updated MA, LDpred2-auto, where a figure shows one score). Figures 7A and 9 take their estimates and participant-bootstrap CIs from section 10k2 of `09_prs_case_control` where its files are present (otherwise from 10d / 10f and 10b / 10g).
 - **Inputs:** `DIR_AOU_RES` files listed in the Outputs index.
 - **Run:**
   ```bash
@@ -103,12 +103,38 @@ The values, then the Word table.
   ```
 - **Outputs:** `DIR_FIGURES/prs/supp_table9_values.json`; the docx named on the command line.
 
-### Step 10. Draw the stone-free bias analysis figure (`fig_stone_free_bias_analysis.R`)
+### Step 10. Draw the stone-free bias analysis figures (`fig_stone_free_bias_analysis.R`, `fig_stone_free_states.R`, `table_stone_free_group_sizes.R`)
 
-5-year recurrence risk and de-escalation net benefit if stone-free. Runs after sections 10h and 10i of `09_prs_case_control` (which uses Step 1).
-- **Inputs:** `DIR_AOU_RES/prs_splits_stonefree_qba_recurrence_aou.csv` (10i), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f).
-- **Run:** `Rscript fig_stone_free_bias_analysis.R`
-- **Outputs:** `DIR_FIGURES/stone_free/ch6_stonefree_bias_analysis.{png,pdf}`, `ch6_stonefree_bias_analysis_values.csv`.
+5-year recurrence risk and de-escalation net benefit if stone-free; the 5-year risks by stone-free state (2-state: stone-free / not stone-free; 3-state: stone-free / fragments < 4 mm / fragments ≥ 4 mm) against the original statistic; and the size of each PRS × EAU group with the estimated number stone-free. Runs after sections 10d, 10f, 10g, 10h and 10i of `09_prs_case_control` (10i uses Step 1).
+- **Inputs:** `DIR_AOU_RES/prs_splits_stonefree_qba_recurrence_aou.csv` (10i), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f), `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g).
+- **Run:**
+  ```bash
+  Rscript fig_stone_free_bias_analysis.R
+  Rscript fig_stone_free_states.R        # optional arguments: [prs_csv] [out_dir]
+  Rscript table_stone_free_group_sizes.R
+  ```
+- **Outputs:** `DIR_FIGURES/stone_free/ch6_stonefree_bias_analysis.{png,pdf}`, `ch6_stonefree_bias_analysis_values.csv`; `ch6_stonefree_forest_2state_prs.{png,pdf}`, `ch6_stonefree_forest_3state_prs.{png,pdf}`, `prs_splits_stonefree_qba_recurrence_aou_states_plotted.csv`; `ch6_stonefree_group_sizes.csv`.
+
+### Step 11. Draw the raw recurrence figure (`fig_recurrence_rate_gap.R`)
+
+Supplementary figure, descriptive and unadjusted: (A) crude recurrence rate per 100 person-years by PRS decile; (B) median gap time to the next stone by transition and PRS group (log scale; not reached = NR), with participant-bootstrap CIs; a 25th-percentile version as a sensitivity.
+- **Inputs:** `DIR_AOU_RES/prs_splits_crude_rate_recurrence_aou.csv`, `prs_splits_gap_median_recurrence_aou.csv` (10l).
+- **Run:** `Rscript fig_recurrence_rate_gap.R`
+- **Outputs:** `DIR_FIGURES/prs/supp_recurrence_rate_gap_prs.{pdf,png}`, `supp_recurrence_rate_gap_prs_p25.pdf`, `supp_recurrence_rate_gap_prs_by_ancestry*`, `supp_recurrence_rate_gap_prs_values.csv`.
+
+### Step 12. Draw the EAU × PRS group figure and tables (`fig12_eau_prs_groups.R`)
+
+EAU low / high risk crossed with a high PRS (top 20%; top 5% as sensitivity): 5-year risks, mean cumulative recurrences and decision curves (figure); Table 21 (recurrence by group); Table 22 and Supplementary Table 23c (accuracy of the follow-up policies); Supplementary Table 23 (accuracy of the de-escalation rules); Supplementary Table 24 (every panel and cut).
+- **Inputs:** `DIR_AOU_RES/prs_splits_eauprs_{metrics,pwp,pwpdca,mcf,counts}_recurrence_aou.csv` (10k), `prs_splits_rule_accuracy_recurrence_aou.csv` (10j), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d); where present, `prs_splits_{riskgroups_boot,eauprs_nacurve,eauprs_pwp_boot,eauprs_2plus_counts,followup_accuracy_boot}_recurrence_aou.csv` (10k2), which supply the bootstrap CIs, the second-stone-onwards analysis and Supplementary Table 23c.
+- **Run:** `Rscript fig12_eau_prs_groups.R`
+- **Outputs:** `DIR_FIGURES/prs/fig12_eau_prs_groups.{pdf,png}`, `Table_21_EAU_PRS_groups.docx`, `Table_22_followup_accuracy.docx`, `Supplementary_Table_23_rule_accuracy.docx`, `Supplementary_Table_23c_followup_accuracy.docx`, `Supplementary_Table_24_EAU_PRS_groups.docx`.
+
+### Step 13. Build Supplementary Table 25 (`supp_table25_prs_calibration.R`)
+
+Calibration (Brier score, Brier skill score, E/O, calibration in the large, calibration slope, observed against predicted by decile) and Nagelkerke's R² of the occurrence and recurrence models.
+- **Inputs:** `DIR_AOU_RES/four_model_{occurrence,recurrence}_aou.csv`, `four_model_{occurrence,recurrence}_calib_aou.csv` (9b), `prs_splits_nagelkerke_r2_aou.csv` (10m).
+- **Run:** `Rscript supp_table25_prs_calibration.R`
+- **Outputs:** `DIR_FIGURES/prs/Supplementary_Table_25_PRS_calibration.docx`, `Supplementary_Table_25_PRS_calibration.csv` (section A).
 
 ## Outputs index
 
@@ -121,10 +147,10 @@ The values, then the Word table.
 | Recurrence look-up table `spare_suggestive_loci.csv` | `table_spare_suggestive_loci.R` | pooled and per-ancestry SPARE scans, `DIR_AOU_GWAS/ksd_mrmega_sumstats.txt.gz` (aou `04_ksd_gwas` + AoU meta build), `DIR_UKB_GWAS/plink_wgs_ksd_no_ksd_gwas.txt` (UK Biobank WGS GWAS, ~8 GB), `reference/stone_genes_monogenic.csv` |
 | Tables 19, 20 | `summary_stats/occurrence_meta/` (not here) | |
 | Fig 6 `fig_summary_cao_layout.*`, `supp_summary_cao_layout_{all_scores,by_ancestry,all_scores_by_ancestry}*` | `fig06_prs_forest.R` | `four_model_{occurrence,recurrence}_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv` (aou `09_prs_case_control` 9b, 10b); `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (aou `13_spare_split_prs`) |
-| Fig 7A `fig_recurrence_riskgroups_5y.*`, `recurrence_riskgroups_5y_values.csv`, `supp_recurrence_riskgroups_5y_by_ancestry*`, `recurrence_lowrisk_5y.csv` | `fig07a_risk_groups_5y.R` | `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
+| Fig 7A `fig_recurrence_riskgroups_5y.*`, `recurrence_riskgroups_5y_values.csv`, `supp_recurrence_riskgroups_5y_by_ancestry*`, `recurrence_lowrisk_5y.csv` | `fig07a_risk_groups_5y.R` | `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f); estimates and bootstrap CIs from `prs_splits_riskgroups_boot_recurrence_aou.csv` (10k2) where present |
 | Fig 7B `fig_recurrence_riskgroup_curves.*`, `supp_recurrence_riskgroup_curves_by_ancestry*` | `fig07b_riskgroup_curves.R` | `prs_splits_riskgroup_curves_aou.csv` (10f) |
 | Fig 8 `fig_recurrence_dca_rules.*`, `supp_recurrence_dca_rules_by_ancestry*`, `recurrence_dca_deescalation_gain_by_panel.csv` | `fig08_dca_rules.R` | `prs_splits_dca_recurrence_aou.csv` (10c); bootstrap CIs of the de-escalation gain from `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), drawn when present |
-| Fig 9 `fig_recurrence_na_prs_eau.*`, `recurrence_na_prs_eau_values.csv`, `supp_recurrence_na_prs_eau_by_ancestry*` | `fig09_na_prs_eau.R` | `prs_splits_recurrence_mcf_aou.csv` (10b), `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g) |
+| Fig 9 `fig_recurrence_na_prs_eau.*`, `recurrence_na_prs_eau_values.csv`, `supp_recurrence_na_prs_eau_by_ancestry*` | `fig09_na_prs_eau.R` | `prs_splits_eauprs_nacurve_recurrence_aou.csv` (10k2, bootstrap CIs) where present; otherwise `prs_splits_recurrence_mcf_aou.csv` (10b), `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g) |
 | Fig 10 `fig_auc_all_models.*`, `auc_all_models_values.csv`, `supp_auc_*` | `fig10_auc_all_models.R` (`R/prs_auc_figure.R`) | `four_model_*_aou.csv` (9b), `spare_split_four_model_eur.csv` |
 | Fig 11 `fig_recurrence_c_index_all_models.*`, `recurrence_c_index_all_models_values.csv`, `supp_recurrence_c_index_*` | `fig11_recurrence_c_index.R` (`R/prs_auc_figure.R`) | as figure 10 |
 | Four-model tables: `occurrence_auc.csv`, `recurrence_c_index.csv`, `prs_vs_null_per_sd.csv`, `supp_recurrence_5y_reclassification.csv` | `tables_prs.R` | `four_model_*_aou.csv` (9b) |
@@ -136,6 +162,11 @@ The values, then the Word table.
 | Supplementary Table 9 (Word): `supp_table9_values.json`, then the docx | `supp_table9_values.R`, `supp_table9_docx.js` | `four_model_*_aou.csv`, `prs_splits_{occurrence,recurrence}_aou.csv`, `prs_train_selection_aou.csv`; `spare_split_four_model_eur.csv`, `spare_split_prs_splits_eur.csv` (13) |
 | Stone-free rate after SWL for renal stones (random-effects meta-analysis of published RCT control arms): `stone_free/swl_renal_sfr_studies.csv`, `swl_renal_sfr_meta.csv`, `swl_renal_sfr_forest.png` | `stone_free_swl_sfr_meta.R` | RCT extraction tables in `KSD_SWL_RCT` (prepared input) |
 | Stone-free bias analysis figure `stone_free/ch6_stonefree_bias_analysis.{png,pdf}`, `ch6_stonefree_bias_analysis_values.csv` | `fig_stone_free_bias_analysis.R` | `prs_splits_stonefree_qba_recurrence_aou.csv` (10i), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
+| Stone-free state forests `stone_free/ch6_stonefree_forest_{2state,3state}_prs.{png,pdf}`, `prs_splits_stonefree_qba_recurrence_aou_states_plotted.csv` | `fig_stone_free_states.R` | `prs_splits_stonefree_qba_recurrence_aou.csv` (10i), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d), `prs_splits_highrisk5y_recurrence_aou.csv` (10f) |
+| Group sizes and estimated number stone-free `stone_free/ch6_stonefree_group_sizes.csv` | `table_stone_free_group_sizes.R` | `prs_splits_recurrence_mcf_eaucross_aou.csv` (10g), `prs_splits_stonefree_qba_recurrence_aou.csv` (10i) |
+| Raw recurrence by PRS `supp_recurrence_rate_gap_prs*`, `supp_recurrence_rate_gap_prs_values.csv` | `fig_recurrence_rate_gap.R` | `prs_splits_crude_rate_recurrence_aou.csv`, `prs_splits_gap_median_recurrence_aou.csv` (10l) |
+| EAU × PRS groups: `fig12_eau_prs_groups.*`, `Table_21_EAU_PRS_groups.docx`, `Table_22_followup_accuracy.docx`, `Supplementary_Table_23_rule_accuracy.docx`, `Supplementary_Table_23c_followup_accuracy.docx`, `Supplementary_Table_24_EAU_PRS_groups.docx` | `fig12_eau_prs_groups.R` | `prs_splits_eauprs_*_recurrence_aou.csv` (10k, 10k2), `prs_splits_rule_accuracy_recurrence_aou.csv` (10j), `prs_splits_riskgroups_boot_recurrence_aou.csv`, `prs_splits_followup_accuracy_boot_recurrence_aou.csv` (10k2), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d) |
+| Supplementary Table 25 (calibration, Nagelkerke's R²): `Supplementary_Table_25_PRS_calibration.{docx,csv}` | `supp_table25_prs_calibration.R` | `four_model_{occurrence,recurrence}_aou.csv`, `four_model_*_calib_aou.csv` (9b), `prs_splits_nagelkerke_r2_aou.csv` (10m) |
 | Updated MA against published scores: `updated_ma_vs_published_cao.csv`, `updated_ma_ratio_comparison.csv` | `tables_prs.R` | `prs_splits_occurrence_aou.csv`, `prs_splits_recurrence_aou.csv`; `prs_splits_ratio_compare_aou.csv` (10e) if present, else an unpaired (conservative) test |
 
 ## Outputs passed on
@@ -168,7 +199,7 @@ In `summary_stats/R/`, shared with `occurrence_meta/` (figure 1 and the occurren
 
 ## Requirements
 
-R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggnewscale, ggrepel, gtable, scales, hexbin, readxl, ragg (needed by `fig_stone_free_bias_analysis.R`, optional elsewhere), meta (stone-free meta-analysis). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install a wrapper elsewhere, `../README.md`). Supplementary Table 9: Node.js with the `docx` package (`package.json`).
+R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggnewscale, ggrepel, gtable, scales, hexbin, readxl, ragg (needed by `fig_stone_free_bias_analysis.R`, `fig_stone_free_states.R` and `fig12_eau_prs_groups.R`, optional elsewhere), meta (stone-free meta-analysis), flextable and officer (Word tables of `fig12_eau_prs_groups.R` and `supp_table25_prs_calibration.R`). Bioconductor: ensembldb, EnsDb.Hsapiens.v86 (Ensembl v86 gene annotation for labels and the suggestive-loci table). The Dudbridge readers call `gzcat` (macOS; install a wrapper elsewhere, `../README.md`). Supplementary Table 9: Node.js with the `docx` package (`package.json`).
 
 ## External resources
 
@@ -180,4 +211,4 @@ R (tested with 4.5). CRAN: tidyverse, data.table, ggplot2, patchwork, ggh4x, ggn
 ## Notes
 
 - Scan readers cache parsed scans as `collated_*.rds` (in `DIR_AOU_GWAS/mirror_manhattan/`, or beside a meta file) and figures carry a `.key` file, so a repeated run redraws only what changed. The first pass over the full scans reads several GB.
-- The PDFs of the by-ancestry figures use the `quartz` device on macOS and `pdf()` elsewhere.
+- The PDFs of the by-ancestry figures and of the raw recurrence figure use the `quartz` device on macOS and `pdf()` elsewhere.

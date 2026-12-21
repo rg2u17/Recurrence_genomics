@@ -13,7 +13,8 @@ source("../config.R")
 suppressMessages({ library(dplyr); library(readr); library(ggplot2); library(patchwork) })
 RES <- DIR_AOU_RES
 FIG <- file.path(DIR_FIGURES, "stone_free"); dir.create(FIG, showWarnings = FALSE, recursive = TRUE)
-q  <- read_csv(file.path(RES, "prs_splits_stonefree_qba_recurrence_aou.csv"), show_col_types = FALSE) %>% filter(panel == "All ancestries", scenario == "primary")
+q  <- read_csv(file.path(RES, "prs_splits_stonefree_qba_recurrence_aou.csv"), show_col_types = FALSE) %>% filter(panel == "All ancestries", scenario == "primary") %>%
+  { if ("state" %in% names(.)) filter(., is.na(state) | state == "Stone-free") else . }   # stone-free rows of the 2/3-state file
 lr <- read_csv(file.path(RES, "prs_splits_lowrisk5y_recurrence_aou.csv"), show_col_types = FALSE) %>% filter(panel == "All ancestries")
 hr <- read_csv(file.path(RES, "prs_splits_highrisk5y_recurrence_aou.csv"), show_col_types = FALSE) %>% filter(panel == "All ancestries")
 bt <- read_csv(file.path(RES, "prs_splits_dca_rule_boot_recurrence_aou.csv"), show_col_types = FALSE) %>% filter(panel == "All ancestries") %>%

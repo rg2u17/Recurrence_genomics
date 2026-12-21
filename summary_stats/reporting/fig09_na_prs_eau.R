@@ -1,7 +1,8 @@
 # Figure 9: Nelson-Aalen mean cumulative recurrences from the index stone by PRS group (bottom 20%, middle 60%,
 # top 20%; Updated MA, LDpred2-auto), all stone formers and within EAU low / high risk at the index stone.
-# Inputs: prs_splits_recurrence_mcf_aou.csv (section 10b) and DIR_AOU_RES/prs_splits_recurrence_mcf_eaucross_aou.csv
-# (section 10g). Outputs: DIR_FIGURES/prs/fig_recurrence_na_prs_eau.*, recurrence_na_prs_eau_values.csv,
+# Inputs: DIR_AOU_RES/prs_splits_eauprs_nacurve_recurrence_aou.csv (09_prs_case_control section 10k2: participant-bootstrap
+# CIs, every ancestry panel), used where present; otherwise prs_splits_recurrence_mcf_aou.csv (section 10b) and
+# prs_splits_recurrence_mcf_eaucross_aou.csv (section 10g). Outputs: DIR_FIGURES/prs/fig_recurrence_na_prs_eau.*, recurrence_na_prs_eau_values.csv,
 # supp_recurrence_na_prs_eau_by_ancestry*. Run from summary_stats/reporting/: Rscript fig09_na_prs_eau.R
 source("R/prs_helpers.R")
 
@@ -9,9 +10,25 @@ NA_COL <- c(`Bottom 20%` = "#009E73", `Middle 60%` = "grey45", `Top 20%` = "#D55
 NAX_F <- file.path(RES_DIR, "prs_splits_recurrence_mcf_eaucross_aou.csv")
 NAX <- if (!SYNTHETIC && file.exists(NAX_F)) read_csv(NAX_F, show_col_types = FALSE) else NULL
 NA_RAW <- setNames(names(PANEL_LAB), PANEL_LAB)   # "Trans-ancestry" -> "All ancestries" (the notebook's panel name)
-# one ancestry panel (label as in PANEL_LAB); the EAU-stratified panels need section 10g for that ancestry, otherwise
-# the EAU groups are drawn as reference curves on the single "All stone formers" panel
+# section 10k2 exports every curve (PRS group, PRS group x EAU, EAU) for all four ancestry panels on a 0.05-year grid
+# with participant-bootstrap CIs; where present it is used in place of 10b / 10g
+NAB_F <- file.path(RES_DIR, "prs_splits_eauprs_nacurve_recurrence_aou.csv")
+NAB <- if (!SYNTHETIC && file.exists(NAB_F)) read_csv(NAB_F, show_col_types = FALSE) %>% filter(is.finite(mcf)) %>%
+  transmute(panel, split, group, time = years, est = mcf, lo = mcf_lo, hi = mcf_hi) else NULL
+# one ancestry panel (label as in PANEL_LAB); the EAU-stratified panels need section 10k2 or 10g for that ancestry,
+# otherwise the EAU groups are drawn as reference curves on the single "All stone formers" panel
 .na9_data <- function(pan) {
+  if (!is.null(NAB) && any(NAB$panel == NA_RAW[[pan]])) {
+    nb <- NAB %>% filter(panel == NA_RAW[[pan]])
+    na_all <- nb %>% filter(split == "PRS group") %>% transmute(strat = "All stone formers", group, time, est, lo, hi)
+    nax <- nb %>% filter(split == "PRS group x EAU (index stone)") %>% tidyr::separate(group, c("group", "eau"), sep = " \\| ") %>%
+      transmute(strat = paste0(eau, " risk (first stone)"), group, time, est, lo, hi)
+    lv <- c("All stone formers", "EAU low risk (first stone)", "EAU high risk (first stone)")
+    if (!nrow(nax)) lv <- lv[1]
+    eau <- nb %>% filter(split == "EAU", group %in% c("EAU low risk", "EAU high risk")) %>% mutate(group = sub(" risk$", "", group))
+    return(list(d = bind_rows(na_all, nax) %>% mutate(strat = factor(strat, lv), group = factor(group, names(NA_COL))),
+                strat = lv, eau = eau))
+  }
   na_all <- X$sp_mcf %>% filter(as.character(panel) == pan, dataset == "Updated MA", method == "LDpred2-auto", split == "Per SD") %>%
     transmute(strat = "All stone formers", group, time, est, lo, hi)
   nax <- if (!is.null(NAX)) NAX %>% filter(panel == NA_RAW[[pan]], split == "PRS group x EAU (index stone)")
@@ -50,7 +67,7 @@ ggsave(file.path(OUT, "fig_recurrence_na_prs_eau.pdf"), p_na9, width = NA_W, hei
 ggsave(file.path(OUT, "fig_recurrence_na_prs_eau.png"), p_na9, width = NA_W, height = 5, dpi = 300)
 .na9_vals <- function(pan) .na9_data(pan)$d %>% filter(abs(time - 5) < 1e-9 | abs(time - 10) < 1e-9) %>% arrange(strat, group, time)
 write_csv(.na9_vals(.TRANS), file.path(OUT, "recurrence_na_prs_eau_values.csv"))
-# supplementary: each ancestry (EAU panels where section 10g has that ancestry, otherwise EAU as reference curves)
+# supplementary: each ancestry (EAU panels where section 10k2 or 10g has that ancestry, otherwise EAU as reference curves)
 NA_PANELS <- intersect(SUPP_ANC, as.character(unique(X$sp_mcf$panel)))
 .save_by_anc(setNames(lapply(NA_PANELS, function(pan) .na9_plot(pan, pan)), NA_PANELS), "supp_recurrence_na_prs_eau_by_ancestry", 12, 5)
 write_csv(bind_rows(lapply(NA_PANELS, function(pan) .na9_vals(pan) %>% mutate(panel = pan, .before = 1))),

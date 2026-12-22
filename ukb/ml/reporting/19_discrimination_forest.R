@@ -39,7 +39,7 @@ STONE <- c(`All transitions` = "Any stone (pooled)", `From event 1` = "1st stone
            `From event 3` = "3rd stone", `From event 4` = "4th stone")
 RECROW <- "5 years\n(Harrell's C)"
 EP <- c("Per-event models", "Any-event model", "Recurrent-event model")
-SER <- c("UK Biobank: model", "UK Biobank: EAU high risk*", "All of Us: model", "All of Us: EAU high risk*")
+SER <- c("UK Biobank: model", "UK Biobank: Core EAU*", "All of Us: model", "All of Us: Core EAU*")
 COHS <- c(`UK Biobank (internal test)` = "UK Biobank", `All of Us (external validation)` = "All of Us")
 rows_for <- function(d, s) {
   pe <- aou(s, "aou_category_comparison") %>% filter(category == "per_event", label == "all_portable") %>%
@@ -80,7 +80,7 @@ GRID <- bind_rows(tidyr::expand_grid(ep = EP[1], stone = unname(STONE)[-1]),
                   tidyr::expand_grid(ep = EP[3], stone = c(unname(STONE), RECROW))) %>%
   tidyr::expand_grid(def = unname(SETS), cohort = COH, what = c("model", "EAU"))
 F1 <- GRID %>% left_join(bind_rows(td, harr_rows), by = c("ep", "stone", "def", "cohort", "what")) %>%
-  mutate(series = factor(paste0(COHS[cohort], ": ", ifelse(what == "EAU", "EAU high risk*", "model")), SER),
+  mutate(series = factor(paste0(COHS[cohort], ": ", ifelse(what == "EAU", "Core EAU*", "model")), SER),
          ep = factor(ep, EP), def = factor(paste(def, "definition"), paste(unname(SETS), "definition")),
          stone = factor(stone, rev(c(unname(STONE), RECROW))))
 write.csv(F1 %>% select(ep, stone, def, cohort, what, model = mlab, est, lo, hi, n, ev, delta_harrell = d),
@@ -116,8 +116,8 @@ nm <- keep %>% filter(what == "model", !is.na(mlab)) %>% distinct(grp, st, mlab)
 D <- keep %>% left_join(nm, by = c("grp", "st")) %>%
   mutate(mname = case_when(grp == "Any-event" ~ "Logistic regression",
                            grp == "Recurrent event" ~ "PWP gap-time + PRS", TRUE ~ mname),
-         row = ifelse(what == "EAU", "EAU high risk*", mname),
-         row = factor(row, c("EAU high risk*", "Random forest", "XGBoost", "PWP gap-time + PRS", "Logistic regression")),
+         row = ifelse(what == "EAU", "Core EAU*", mname),
+         row = factor(row, c("Core EAU*", "Random forest", "XGBoost", "PWP gap-time + PRS", "Logistic regression")),
          grp = factor(grp, c("Per-event", "Any-event", "Recurrent event")),
          st = factor(st, c("1st stone", "2nd stone", "3rd stone", "4th stone", "Any stone\n(pooled)", "5 years\n(Harrell's C)")),
          Cohort = factor(unname(COHS[cohort]), c("UK Biobank", "All of Us")))
@@ -175,7 +175,7 @@ write.csv(G %>% select(ev_lab, mname, what, Biobank, est, lo, hi, n, ev) %>%
           file.path(OUT, "fig1_values.csv"), row.names = FALSE)
 G$col_facet <- PV$col_facet <- NOTE$col_facet <- "≥ 1 Subsequent Stone Event (ICD-pair definition)"
 YS <- lapply(levels(G$ev_lab), function(e)
-  scale_y_continuous(breaks = 1:2, labels = c("EAU high risk*", MN$mname[MN$ev_lab == e]), expand = expansion(add = 0.6)))
+  scale_y_continuous(breaks = 1:2, labels = c("Core EAU*", MN$mname[MN$ev_lab == e]), expand = expansion(add = 0.6)))
 LV <- c("UK Biobank", "All of Us")
 LVL <- c(`UK Biobank` = "UK Biobank (internal test, reference)", `All of Us` = "All of Us (external validation)")
 p1 <- ggplot() +

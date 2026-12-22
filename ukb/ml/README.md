@@ -122,7 +122,7 @@ In a later session, also restore the folders already written: `dx download -r $P
 |---|---|---|
 | `pheno_allsf_nsf.txt` (stone-former phenotype file) | working directory | copied by `bootstrap_inputs()`; no stage reads it |
 | `thesis_anyevent_tdauc5y.csv`: 5-year cumulative/dynamic AUC, UKB test and All of Us, any-event and 1st stone. Columns `definition, analysis, model, label, UKB_holdout_tdAUC5y, UKB_n, UKB_events, AoU_tdAUC5y, AoU_n, AoU_events` | working directory | `reporting/09_anyevent_tdauc.R` |
-| All of Us external-validation exports from `07_ml_external_validation` (aggregate, small cells suppressed): `<name>{_eur}__<model set>.csv` for each model set, including the EAU head-to-head exports `aou_eau_head_to_head{,_reclass}`, and `aou_model_set_paired_<original set>_vs_<ICD-pair set>.csv` | `aou_results/<model set>/` (one subfolder per model set, e.g. `aou_results/original_ma/`), and `aou_results/paired/` for the paired file | `reporting/06`–`13`, `18`–`25` |
+| All of Us external-validation exports from `07_ml_external_validation` (aggregate, small cells suppressed): `<name>{_eur}__<model set>.csv` for each model set, including the EAU head-to-head exports `aou_eau_head_to_head{,_reclass}`, and `aou_model_set_paired_<original set>_vs_<ICD-pair set>.csv` | `aou_results/<model set>/` (one subfolder per model set, e.g. `aou_results/original_ma/`), and `aou_results/paired/` for the paired file | `reporting/06`–`13`, `18`–`25`, `29`, `30`, `34`, `35` |
 | Polygenic score results: `prs_splits_dca_recurrence_aou.csv` and `prs_splits_dca_rule_boot_recurrence_aou.csv` from `aou/notebooks/09_prs_case_control.ipynb` (sections 10c, 10h), and `recurrence_riskgroups_5y_values.csv` from `summary_stats/reporting/fig07a_risk_groups_5y.R` | `aou_results/prs/` (`PRS_AOU_DIR`, `PRS_RISK5_FILE` in `reporting/config_local.R`) | `reporting/24_low_risk_summary.R` |
 | All of Us recurrence-phenotype exports from `02_recurrence_phenotype`: `inter_event_time_km_summary_aou.csv`, `virtual_stone_clinic_recurrence_rates_aou.csv` | working directory | `reporting/01_recurrence_levels.R` |
 | `phantom_events_icd10_chapters.csv`, `phantom_events_top_icd10_codes.csv`, `nelson_aalen_1_vs_2plus_ukb_both_defs.{csv,pdf}`, `mcf_from_1st_stone_ukb_vs_aou.csv`: aggregate tables comparing the two definitions | `figures_adhoc/` | not read by any script |
@@ -321,6 +321,15 @@ Per definition, after step 5. Each reads `cache_<def>/` (`07b_clean_dr.csv`, `04
   5–20% for the three decision-curve models (1st-stone and any-event logistic regression, PWP gap-time +
   PRS); also reads `11_predictions.rds`, the model cells in `ml_cache_<def>/` and the hand-offs in
   `inputs_<def>/`. Writes `outputs_<def>/dca_ci_ukb.csv`.
+- `R/run_anyevent_k123_ukb.R`: any-event logistic regression and XGBoost trained on >= 2 and >= 3 further
+  stones within 5 years (the >= 1 model's participant split and CV folds imposed; CV over the learner's grid,
+  so it is slow), against the deployed >= 1 model applied unchanged, IPCW AUC with a paired bootstrap
+  (`K123_B`, default 500). Also reads the model cells in `ml_cache_<def>/` and the hand-offs in
+  `inputs_<def>/`. Writes `outputs_<def>/anyevent_k123_auc.csv`.
+- `R/run_prs_stone_interaction_ukb.R`: PRS x stone-number interaction in the PWP gap-time + PRS model (refit of
+  the published model on its training frame, checked against the cached coefficients; linear-trend and
+  heterogeneity tests). Reported for the ICD-pair definition. Writes
+  `outputs_<def>/prs_stone_interaction.csv` and `prs_stone_interaction_tests.csv`.
 
 **Run**, then save the definition's folders to the project:
 
@@ -331,6 +340,8 @@ Rscript R/run_kim_jackknife_ukb.R
 Rscript R/run_recurrent_calibration_ukb.R
 Rscript R/run_nested_cv_primary.R
 Rscript R/run_dca_ci_ukb.R
+Rscript R/run_anyevent_k123_ukb.R
+Rscript R/run_prs_stone_interaction_ukb.R   # reported for the ICD-pair definition
 DEF=${ML_SIDE_CONFIG#config_}; DEF=${DEF%.R}
 for d in inputs_$DEF cache_$DEF ml_cache_$DEF outputs_$DEF; do dx upload --brief -r --parents --path $PROJ/ml/ $d; done
 ```
@@ -352,18 +363,19 @@ dx download -r $PROJ/ml/aou_results
 dx download $PROJ/ml/{inter_event_time_km_summary_aou.csv,virtual_stone_clinic_recurrence_rates_aou.csv,thesis_anyevent_tdauc5y.csv}
 ```
 
-**Run:** `reporting/01_recurrence_levels.R` first, then `02`–`28` in any order, then the original-definition
-calibration and instability figures and the XLSX table:
+**Run:** `reporting/01_recurrence_levels.R` first, then `02`–`35` in any order, then the original-definition
+calibration and instability figures, the European-ancestry paired comparison and the XLSX table:
 
 ```bash
 for f in reporting/[0-9]*.R; do Rscript "$f"; done
 FIG_SET=original Rscript reporting/21_calibration.R
 FIG_SET=original Rscript reporting/27_instability_models.R
+S4_POP="EUR only" Rscript reporting/35_definition_paired_forest.R
 python3 reporting/26_top_predictors_xlsx.py
 dx upload --brief -r --parents --path $PROJ/ml/ report figures_adhoc
 ```
 
-**Outputs:** tables (HTML, CSV, XLSX) and figures (PDF; PNG for `19`–`24`, `27` and `28`) in `report/`;
+**Outputs:** tables (HTML, CSV, XLSX) and figures (PDF; PNG for `19`–`24` and `27`–`35`) in `report/`;
 `figures_adhoc/`.
 These are aggregate and are downloaded to the local `DIR_UKB_RES` after a small-cell check.
 
@@ -397,12 +409,20 @@ These are aggregate and are downloaded to the local `DIR_UKB_RES` after a small-
 | `26_top_predictors.R`, then `26_top_predictors_xlsx.py` | `outputs_icd_pair/models_slim/` (`manifest_slim.csv`, `model_<key>.rds`), `effect_sizes_pwp_logistic.csv` | `tabS_top_predictors_{long,frequency,not_estimable}.csv`, `tabS_top_predictors.xlsx` |
 | `27_instability_models.R` (`FIG_SET` = `icd_pair` or `original`) | `cache_<def>/26_instability_plotdata_<key>[_oob].rds` (participant level, read in-script only), `26_instability_calibration_<key>[_oob].csv` | `figS_instability_{first,any,rec,any_xgb,rec_xgb}` / `figS_instability_original_*`, with `_summary.csv` |
 | `28_instability_all_models.R` | `cache_<def>/26_instability_overall_*.csv`, `26_instability_by_tier_*.csv` (both definitions) | `figS_instability_allmodels`, `figS_instability_allmodels.csv` |
+| `29_eau_mcf_definitions.R` | `cache_<def>/04_ag_intervals.csv`, `07_clean.csv` (both definitions; participant level, read in-script only); `aou_results/icd_pair_ma/recurrent_event_mcf_landmark{,_summary}_aou` | `figS_eau_mcf_definitions`, `figS_eau_mcf_definitions_summary.csv` |
+| `30_mcf_by_landmark.R` | `cache_<def>/04_ag_intervals.csv` (both definitions; participant level, read in-script only); `aou_results/icd_pair_ma/recurrent_event_mcf_landmark{,_summary}_aou` | `figS_mcf_by_landmark`, `figS_mcf_by_landmark_summary.csv` |
+| `31_predictor_rank_by_event.R` | `outputs_<def>/effect_sizes_pwp_logistic.csv`; `cache_<def>/04_ag_intervals.csv` (counts only; both definitions) | `figS_predictor_rank_by_event`, `figS_predictor_rank_by_event_ranks.csv` |
+| `32_predictor_rank_xgb_pwp.R` | `ml_cache_icd_pair/cvres_xgb_all_portable_prs_from_event<k>_rec_def1.rds`; `outputs_icd_pair/effect_sizes_pwp_logistic.csv`; `cache_icd_pair/04_ag_intervals.csv` (counts only) | `figS_predictor_rank_xgb_pwp`, `figS_predictor_rank_xgb_pwp_ranks.csv`, `figS_predictor_rank_xgb_pwp_pwp_ranks.csv` |
+| `33_supp_model_coefficients.R` | `outputs_<def>/effect_sizes_pwp_logistic.csv`, `models_slim/model_<key>.rds` (both definitions) | `tabS_model_coefficients.{csv,docx}`, `tabS_model_coefficients_wide.rds` |
+| `34_supp_definition_auc.R` (`DEF_POP` = `all ancestries` or `EUR only`) | `outputs_<def>/models_slim/manifest_slim.csv`, `anyevent_k123_auc.csv` (if present); `cache_<def>/10_holdout_metrics.csv`; `aou_results/paired/aou_model_set_paired_original_ma_vs_icd_pair_ma.csv` | `tabS_definition_auc.{csv,docx,rds}` |
+| `35_definition_paired_forest.R` (`S4_POP` = `all ancestries` or `EUR only`) | `aou_results/paired/aou_model_set_paired_original_ma_vs_icd_pair_ma.csv` | `figS_definition_paired_forest{,_eur}` |
 
 The main figures and tables of the recurrence-model results come from `19`–`22`, and their supplementary
 figures and tables from `19` (two risk tiers), `21` and `27` (both with `FIG_SET=original`), `23`, `25`, `26`
-and `28`. Two supplementary items are All of Us exports of `07_ml_external_validation` used as they are: the
-European-ancestry decision-curve CIs (`aou_dca_ci_eur__<ICD-pair set>.csv`, net benefit at a 20% threshold)
-and the paired comparison of the two definitions (`aou_model_set_paired_<original set>_vs_<ICD-pair set>.pdf`).
+and `28`–`35`. Three supplementary tables are used as written: the European-ancestry decision-curve CIs
+exported from `07_ml_external_validation` (`aou_dca_ci_eur__<ICD-pair set>.csv`, net benefit at a 20%
+threshold), the PRS x stone-number interaction (`outputs_icd_pair/prs_stone_interaction{,_tests}.csv`, step 9)
+and the any-event models trained on >= 1, 2 or 3 further stones (`outputs_<def>/anyevent_k123_auc.csv`, step 9).
 
 `R/ss_validation_tte.R` stands alone (`Rscript R/ss_validation_tte.R`). It computes the external-validation
 sample size for a time-to-event outcome by simulation, from aggregate All of Us inputs written into the script,
@@ -428,7 +448,7 @@ Reporting writes `figures_adhoc/` (UK Biobank EAU head-to-head and recurrence le
 
 ## Requirements
 
-See "Session and packages". The reporting scripts `19`–`24`, `27` and `28` write their PDFs with the macOS `quartz` device
+See "Session and packages". The reporting scripts `19`–`24`, `27`, `28`, `31` and `32` write their PDFs with the macOS `quartz` device
 (`grDevices::quartz(type = "pdf")`) and their PNGs with ragg. R on the RAP (Linux) has no `quartz` device, so
 there these scripts stop at their first PDF; the CSV tables they write before that point are kept.
 

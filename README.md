@@ -102,7 +102,7 @@ The biobank and summary-statistic steps interleave, because the PRS weights are 
 ### Step 2. Phenotypes, recurrence models and occurrence GWAS in each biobank
 
 1. **RAP:** the grid analysis (phenotype, recurrence identification under both definitions, EAU ascertainment, recurrent-event models), the PWP sensitivity analyses and the occurrence GWAS (`ukb/` steps 1–3).
-2. **RAP:** the ML pipeline for both recurrence definitions (`ukb/ml/`, steps 1–9). Download the slim model bundles (`outputs_<definition>/models_slim/`) and upload them to the All of Us bucket as `models_slim_sets/<model set>/`.
+2. **RAP:** the ML pipeline for both recurrence definitions (`ukb/ml/`, steps 1–9). Download the slim model bundles (`outputs_original/models_slim/`; for the ICD-pair definition `outputs_icd_pair/models_slim_cox/`, `models_slim/` plus the Cox models of step 9) and upload them to the All of Us bucket as `models_slim_sets/<model set>/`.
 3. **All of Us:** notebooks `01`–`04` (EAU risk, recurrence phenotype, SPARE recurrence GWAS, KSD occurrence GWAS).
 4. **Download:** from the RAP, the UK Biobank occurrence summary statistics (`plink_wgs_ksd_no_ksd_gwas_add.txt.gz`); from All of Us, the per-chromosome occurrence GWAS results of each ancestry (`04`), the SPARE results (`03`) and the GWAS sample sizes (`lib/gwas_sample_sizes_aou.R`).
 

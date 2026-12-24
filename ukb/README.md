@@ -367,7 +367,7 @@ commands below assume `PROJ` is set on the local machine as on the RAP.
 
 | File(s) | Written by | Goes to |
 |---|---|---|
-| `outputs_original/models_slim/`, `outputs_icd_pair/models_slim/` (slim model bundles, no participant rows) | `ml/` step 5 | local, then the All of Us workspace bucket as `models_slim_sets/<model set>/` (`original_ma`, `icd_pair_ma`), read by `aou/notebooks/07_ml_external_validation` |
+| `outputs_original/models_slim/`, `outputs_icd_pair/models_slim_cox/` (slim model bundles, no participant rows; `models_slim_cox/` is `models_slim/` plus the Cox models of step 9, ICD-pair only) | `ml/` steps 5 and 9 | local, then the All of Us workspace bucket as `models_slim_sets/<model set>/` (`original_ma`, `icd_pair_ma`), read by `aou/notebooks/07_ml_external_validation` |
 | `plink_wgs_ksd_no_ksd_gwas_add.txt.gz` (occurrence GWAS, variant terms) | step 3 | local `DIR_UKB_GWAS` (`summary_stats/occurrence_meta`), and the All of Us bucket `data/ldpred2/` (`aou/notebooks/05_prs_ct_build`, `08_ldpred2_weights`) |
 | `plink_wgs_ksd_no_ksd_gwas.txt` (occurrence GWAS, every term) | step 3 | local `DIR_UKB_GWAS` (`summary_stats/reporting`) |
 | `spare_ukb_eur.txt.gz` (SPARE summary statistics) | step 6 | local `DIR_UKB_GWAS` (released summary statistics) |
@@ -376,7 +376,7 @@ commands below assume `PROJ` is set on the local machine as on the RAP.
 ```bash
 # on the local machine
 dx download -r $PROJ/ml/outputs_original/models_slim && mv models_slim original_ma
-dx download -r $PROJ/ml/outputs_icd_pair/models_slim && mv models_slim icd_pair_ma
+dx download -r $PROJ/ml/outputs_icd_pair/models_slim_cox && mv models_slim_cox icd_pair_ma
 dx download $PROJ/occurrence_gwas/plink_wgs_ksd_no_ksd_gwas_add.txt.gz $PROJ/occurrence_gwas/plink_wgs_ksd_no_ksd_gwas.txt -o "$DIR_UKB_GWAS/"
 dx download /spare_gwas_ukb/spare_ukb_eur.txt.gz -o "$DIR_UKB_GWAS/"
 ```

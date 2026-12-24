@@ -330,6 +330,13 @@ Per definition, after step 5. Each reads `cache_<def>/` (`07b_clean_dr.csv`, `04
   the published model on its training frame, checked against the cached coefficients; linear-trend and
   heterogeneity tests). Reported for the ICD-pair definition. Writes
   `outputs_<def>/prs_stone_interaction.csv` and `prs_stone_interaction_tests.csv`.
+- `R/run_cox_rec1_ukb.R` (ICD-pair definition only, `ML_SIDE_CONFIG=config_icd_pair.R`): Cox regression versions (`cox_*`) of the six logistic regression models for >= 1
+  further stone (time to the next stone; same predictors, split, imputation and Platt step; Breslow 5-year
+  risk), compared with the logistic models on the internal test split (`COX_B`, default 500). Writes
+  `outputs_icd_pair/models_slim_cox/` (`models_slim/` plus the six `cox_*` bundles; uploaded to All of Us in
+  place of `models_slim/` for the ICD-pair definition), `cox_rec1_vs_glm_ukb.csv` and
+  `cox_rec1_coefficients_ukb.csv`, and the test-split predictions to `cache_icd_pair/11_predictions_cox.rds`
+  (participant level).
 
 **Run**, then save the definition's folders to the project:
 
@@ -342,6 +349,7 @@ Rscript R/run_nested_cv_primary.R
 Rscript R/run_dca_ci_ukb.R
 Rscript R/run_anyevent_k123_ukb.R
 Rscript R/run_prs_stone_interaction_ukb.R   # reported for the ICD-pair definition
+Rscript R/run_cox_rec1_ukb.R                 # ICD-pair definition only (ML_SIDE_CONFIG=config_icd_pair.R)
 DEF=${ML_SIDE_CONFIG#config_}; DEF=${DEF%.R}
 for d in inputs_$DEF cache_$DEF ml_cache_$DEF outputs_$DEF; do dx upload --brief -r --parents --path $PROJ/ml/ $d; done
 ```
@@ -430,7 +438,7 @@ and prints a table.
 
 ## Outputs passed on
 
-- `outputs_<def>/models_slim/` (both definitions) → local → the All of Us workspace bucket as
+- `outputs_original/models_slim/` and `outputs_icd_pair/models_slim_cox/` (`models_slim/` plus the Cox models of step 9) → local → the All of Us workspace bucket as
   `models_slim_sets/<model set>/`, read by `aou/notebooks/07_ml_external_validation`.
 - `report/` and `figures_adhoc/` (aggregate) → local `DIR_UKB_RES`.
 - Everything else (caches, model cells, full bundles, instability refits) is participant level or derived from

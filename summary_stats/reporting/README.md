@@ -136,6 +136,13 @@ Calibration (Brier score, Brier skill score, E/O, calibration in the large, cali
 - **Run:** `Rscript supp_table25_prs_calibration.R`
 - **Outputs:** `DIR_FIGURES/prs/Supplementary_Table_25_PRS_calibration.docx`, `Supplementary_Table_25_PRS_calibration.csv` (section A).
 
+### Step 14. Draw the calibration figure of the best score (`fig_calibration_best_prs.R`)
+
+Supplementary figure: observed against mean predicted risk by decile for the best score (Updated MA, LDpred2-auto, learned combination), with E/O and calibration slope as in Supplementary Table 25. (A) occurrence, null and null + PRS; (B) 5-year recurrence (any event), null + EAU and null + EAU + PRS, observed by Kaplan–Meier. Deciles with fewer than 20 events or non-events are not exported from All of Us, so some ancestry panels have fewer than ten points.
+- **Inputs:** `DIR_AOU_RES/four_model_{occurrence,recurrence}_aou.csv`, `four_model_{occurrence,recurrence}_calib_aou.csv` (9b).
+- **Run:** `Rscript fig_calibration_best_prs.R`
+- **Outputs:** `DIR_FIGURES/prs/supp_calibration_best_prs.{pdf,png}`, `supp_calibration_best_prs_by_ancestry.pdf`, `supp_calibration_best_prs_by_ancestry_{EUR,AMR,AFR}.png`.
+
 ## Outputs index
 
 | Output | Script | Inputs (upstream step) |
@@ -167,6 +174,7 @@ Calibration (Brier score, Brier skill score, E/O, calibration in the large, cali
 | Raw recurrence by PRS `supp_recurrence_rate_gap_prs*`, `supp_recurrence_rate_gap_prs_values.csv` | `fig_recurrence_rate_gap.R` | `prs_splits_crude_rate_recurrence_aou.csv`, `prs_splits_gap_median_recurrence_aou.csv` (10l) |
 | EAU × PRS groups: `fig12_eau_prs_groups.*`, `Table_21_EAU_PRS_groups.docx`, `Table_22_followup_accuracy.docx`, `Supplementary_Table_23_rule_accuracy.docx`, `Supplementary_Table_23c_followup_accuracy.docx`, `Supplementary_Table_24_EAU_PRS_groups.docx` | `fig12_eau_prs_groups.R` | `prs_splits_eauprs_*_recurrence_aou.csv` (10k, 10k2), `prs_splits_rule_accuracy_recurrence_aou.csv` (10j), `prs_splits_riskgroups_boot_recurrence_aou.csv`, `prs_splits_followup_accuracy_boot_recurrence_aou.csv` (10k2), `prs_splits_dca_rule_boot_recurrence_aou.csv` (10h), `prs_splits_lowrisk5y_recurrence_aou.csv` (10d) |
 | Supplementary Table 25 (calibration, Nagelkerke's R²): `Supplementary_Table_25_PRS_calibration.{docx,csv}` | `supp_table25_prs_calibration.R` | `four_model_{occurrence,recurrence}_aou.csv`, `four_model_*_calib_aou.csv` (9b), `prs_splits_nagelkerke_r2_aou.csv` (10m) |
+| Calibration of the best score `supp_calibration_best_prs*` | `fig_calibration_best_prs.R` | `four_model_{occurrence,recurrence}_aou.csv`, `four_model_*_calib_aou.csv` (9b) |
 | Updated MA against published scores: `updated_ma_vs_published_cao.csv`, `updated_ma_ratio_comparison.csv` | `tables_prs.R` | `prs_splits_occurrence_aou.csv`, `prs_splits_recurrence_aou.csv`; `prs_splits_ratio_compare_aou.csv` (10e) if present, else an unpaired (conservative) test |
 
 ## Outputs passed on

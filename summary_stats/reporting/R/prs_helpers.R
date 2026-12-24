@@ -1,7 +1,7 @@
 # Shared set-up for the PRS figure and table scripts: packages, inputs, score grid, labels, reference estimates
 # and the by-ancestry figure writer. Inputs: aggregate CSVs from aou/ 09_prs_case_control (and 13_spare_split_prs)
 # in DIR_AOU_RES; if the core files are absent, the synthetic copies in ../../dummy_data/nb13_sections9_10.
-# Sourced by fig06_*.R ... fig11_*.R, fig_recurrence_rate_gap.R and tables_prs.R; run those from summary_stats/reporting/.
+# Sourced by fig06_*.R ... fig11_*.R, fig_recurrence_rate_gap.R, fig_calibration_best_prs.R and tables_prs.R; run those from summary_stats/reporting/.
 source("../config.R")
 suppressPackageStartupMessages(library(tidyverse))
 source("../../aou/lib/prs_splits.R")      # PS_SPLITS, PS_PAPER, PS_QUINT, PS_TOP5, PS_BINARY_MAIN, PS_SUPP
